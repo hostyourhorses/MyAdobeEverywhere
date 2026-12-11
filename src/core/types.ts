@@ -102,3 +102,56 @@ export interface AdobeAppAdapter {
   getCategories: () => CategoryDefinition[];
   isSupportedVersion: (versionDirName: string) => { supported: boolean; majorVersion: number };
 }
+
+export type BackupFormat = 'folder' | 'archive';
+
+export interface BackupFileEntry {
+  category: CategoryId;
+  scope: Scope;
+  relativePath: string;
+  sourcePath: string;
+  size: number;
+  sha256: string;
+  compatibility: CompatibilityStatus;
+}
+
+export interface NativeInventoryItem {
+  kind: 'mediacore' | 'vst3' | 'au' | 'uxp';
+  name: string;
+  sourcePath: string;
+}
+
+export interface BackupManifest {
+  schemaVersion: string;
+  appId: AdobeAppId;
+  createdAt: string;
+  sourceOs: Platform;
+  premiereVersion: string;
+  profileName: string;
+  files: Array<Omit<BackupFileEntry, 'sourcePath'>>;
+  cepAlerts: CepExtensionInfo[];
+  nativeInventory: NativeInventoryItem[];
+}
+
+export interface BackupProgress {
+  phase: 'collecting' | 'hashing' | 'writing' | 'done';
+  current: number;
+  total: number;
+  currentFile?: string;
+}
+
+export interface BackupRequest {
+  summary: ScanSummary;
+  selectedCategories: CategoryId[];
+  format: BackupFormat;
+  destinationDir: string;
+}
+
+export interface BackupResult {
+  format: BackupFormat;
+  outputPath: string;
+  manifestPath: string;
+  reportPath: string;
+  totalFiles: number;
+  totalBytes: number;
+}

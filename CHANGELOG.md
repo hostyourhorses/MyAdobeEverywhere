@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0] - 2026-12-11
+### FEAT-002: Motor de Exportação de Backup (Pasta Aberta e .maebackup)
+- Implementação de `backupEngine.ts` com coleta filtrada, cálculo de checksums SHA-256, geração de `manifest.json` e `REPORT.md`, e inventário de plugins nativos/UXP.
+- Suporte a exportação em **pasta aberta** e **arquivo único `.maebackup`** (ZIP streaming via `archiver`).
+- Integração IPC com progresso em tempo real e controles de exportação na `BackupScanPage`.
+
 ## [0.1.0] - 2026-12-11
 ### FEAT-001: Estrutura Base Modular (MAe) e Descoberta do Premiere Pro
 - Inicialização do aplicativo Electron + React + TypeScript + Tailwind CSS + Vitest em `app/` com isolamento seguro (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`).
