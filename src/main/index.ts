@@ -1,0 +1,76 @@
+import path from 'node:path';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { listAdobeApps } from '../core/appRegistry';
+import '../core/apps/premiereAdapter';
+import { createDefaultOsContext, scanAdobeApp, scanManualProfileFolder } from '../core/scanner';
+import { AdobeAppId } from '../core/types';
+
+function createWindow(): BrowserWindow {
+  const mainWindow = new BrowserWindow({
+    width: 1120,
+    height: 760,
+    minWidth: 960,
+    minHeight: 640,
+    backgroundColor: '#1E1E1E',
+    title: 'MyAdobeEverywhere (MAe)',
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
+  } else {
+    void mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
+  }
+
+  return mainWindow;
+}
+
+function registerIpcHandlers(): void {
+  ipcMain.handle('mae:list-apps', () => {
+    return listAdobeApps();
+  });
+
+  ipcMain.handle(
+    'mae:scan-app',
+    (_event, args: { appId: AdobeAppId; version?: string; profileName?: string }) => {
+      return scanAdobeApp(args.appId, createDefaultOsContext(), args.version, args.profileName);
+    }
+  );
+
+  ipcMain.handle('mae:select-manual-folder', async (_event, args: { appId: AdobeAppId }) => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory'],
+      title: 'Selecionar pasta de perfil ou instalacao Adobe'
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return null;
+    }
+    return scanManualProfileFolder(args.appId, result.filePaths[0], createDefaultOsContext());
+  });
+
+  ipcMain.handle('mae:open-path', async (_event, targetPath: string) => {
+    await shell.openPath(targetPath);
+  });
+}
+
+void app.whenReady().then(() => {
+  registerIpcHandlers();
+  createWindow();
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+    }
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});
