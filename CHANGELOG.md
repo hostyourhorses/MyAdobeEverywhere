@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0] - 2026-12-11
+### FEAT-003: Conversores Cross-OS (.kys, Label Colors) e ProcessGuard
+- `kysConverter.ts`: conversão bidirecional XML de atalhos `.kys` (`Ctrl ↔ Cmd`), validação XML e detecção de conflitos macOS (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`).
+- `prefsExtractor.ts`: extração e injeção segura apenas de `BE.Prefs.LabelColors.*` e `BE.Prefs.LabelNames.*`.
+- `systemTools.ts`: `ProcessGuard` para detectar Adobe Premiere Pro e Adobe Media Encoder em execução (Windows/macOS) + exposição via `window.maeApi`.
+
 ## [0.2.0] - 2026-12-11
 ### FEAT-002: Motor de Exportação de Backup (Pasta Aberta e .maebackup)
 - Implementação de `backupEngine.ts` com coleta filtrada, cálculo de checksums SHA-256, geração de `manifest.json` e `REPORT.md`, e inventário de plugins nativos/UXP.

@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
+import { RunningAdobeProcess } from '../core/systemTools';
 import { AdobeAppId, AdobeAppInfo, BackupProgress, BackupRequest, BackupResult, ScanSummary } from '../core/types';
 
 export interface MaeApi {
@@ -8,6 +9,7 @@ export interface MaeApi {
   selectBackupDestination: () => Promise<string | null>;
   runBackup: (request: BackupRequest) => Promise<BackupResult>;
   onBackupProgress: (listener: (progress: BackupProgress) => void) => () => void;
+  checkRunningProcesses: () => Promise<RunningAdobeProcess[]>;
   openPath: (targetPath: string) => Promise<void>;
 }
 
@@ -23,6 +25,7 @@ const maeApi: MaeApi = {
     ipcRenderer.on('mae:backup-progress', handler);
     return () => ipcRenderer.removeListener('mae:backup-progress', handler);
   },
+  checkRunningProcesses: () => ipcRenderer.invoke('mae:check-running-processes'),
   openPath: (targetPath) => ipcRenderer.invoke('mae:open-path', targetPath)
 };
 
