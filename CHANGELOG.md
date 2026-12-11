@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0] - 2026-12-11
+### FEAT-008: Polimento de UI, Textos e Acessibilidade
+- Centralização completa dos textos em `src/renderer/i18n/` (`pt-BR` e `en-US`) com linguagem simples, um nome por conceito e persistência do idioma (`REG-012`, `RF-014`).
+- Melhoria de acessibilidade e contraste (`#9A9A9A`, variantes semânticas, `aria-current`, `aria-expanded`, `role="progressbar"`, `role="status"`/`alert`, `prefers-reduced-motion`).
+- Novo fluxo na tela Restaurar (Stepper de 4 passos, listas de versão/perfil, prévia resumida, mensagens de erro amigáveis e `ConfirmDialog` via `<dialog>` nativo antes de ações irreversíveis).
+- Tela inicial enriquecida com lista de apps compatíveis e resumo "Como funciona".
+
 ## [0.7.0] - 2026-12-11
 ### FEAT-007: Módulos Adobe Photoshop e Adobe Illustrator
 - Adicionados `photoshopAdapter.ts` e `illustratorAdapter.ts` completando os 4 aplicativos Adobe no seletor (Premiere Pro, After Effects, Photoshop e Illustrator).

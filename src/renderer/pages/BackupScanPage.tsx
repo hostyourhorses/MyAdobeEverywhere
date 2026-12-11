@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FolderSearch, RefreshCw, FolderOpen, Layers, Archive, FolderOutput, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import {
+  Archive,
+  CheckCircle2,
+  FolderOpen,
+  FolderOutput,
+  FolderSearch,
+  Layers,
+  RefreshCw
+} from 'lucide-react';
 import {
   AdobeAppId,
   AdobeAppInfo,
@@ -9,13 +17,16 @@ import {
   CategoryId,
   ScanSummary
 } from '../../core/types';
-import { CategoryCheckCard, formatBytes } from '../components/CategoryCheckCard';
+import { CategoryCheckCard } from '../components/CategoryCheckCard';
+import { ErrorMessage } from '../components/ErrorMessage';
+import { useI18n } from '../i18n';
+import { formatBytes } from '../utils/format';
 
-interface BackupScanPageProps {
-  lang: 'pt-BR' | 'en-US';
-}
+export const BackupScanPage: React.FC = () => {
+  const { t } = useI18n();
+  const versionId = useId();
+  const profileId = useId();
 
-export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
   const [apps, setApps] = useState<AdobeAppInfo[]>([]);
   const [selectedApp, setSelectedApp] = useState<AdobeAppId>('premiere');
   const [summary, setSummary] = useState<ScanSummary | null>(null);
@@ -25,7 +36,7 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState<BackupProgress | null>(null);
   const [backupResult, setBackupResult] = useState<BackupResult | null>(null);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<unknown>(null);
 
   const applySummary = (data: ScanSummary) => {
     setSummary(data);
@@ -73,7 +84,7 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
       });
       setBackupResult(result);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : String(err));
+      setExportError(err);
     } finally {
       setExporting(false);
     }
@@ -112,32 +123,37 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
   const activeInstallation = summary?.installations.find(
     (i) => i.version === summary.activeVersion
   );
+  const activeAppName = apps.find((a) => a.id === selectedApp)?.name ?? 'Adobe';
+  const progressPercent =
+    progress && progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0;
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-6 py-6">
-      {/* Seletor de Aplicativo Adobe */}
+      {/* 1. Escolha o app */}
       <section className="rounded-lg border border-spectrum-border bg-spectrum-surface p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#F5F5F5]">
-            <Layers className="h-4 w-4 text-spectrum-accent" />
-            <span>{lang === 'pt-BR' ? 'Aplicativo Adobe' : 'Adobe Application'}</span>
-          </div>
-          <div className="flex items-center gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h1 className="flex items-center gap-2 text-sm font-semibold text-spectrum-text-primary">
+            <Layers aria-hidden="true" className="size-4 text-spectrum-accent-text" />
+            <span>{t.backup.sectionApp}</span>
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => void runScan(selectedApp, summary?.activeVersion, summary?.activeProfile?.name)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-spectrum-accent"
+              onClick={() =>
+                void runScan(selectedApp, summary?.activeVersion, summary?.activeProfile?.name)
+              }
+              className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-1.5 text-xs font-medium text-spectrum-text-primary hover:border-spectrum-accent"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              {lang === 'pt-BR' ? 'Verificar novamente' : 'Scan again'}
+              <RefreshCw aria-hidden="true" className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+              {t.common.scanAgain}
             </button>
             <button
               type="button"
               onClick={() => void handleManualFolder()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-1.5 text-xs font-medium text-[#F5F5F5] hover:border-spectrum-accent"
+              className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-1.5 text-xs font-medium text-spectrum-text-primary hover:border-spectrum-accent"
             >
-              <FolderSearch className="h-3.5 w-3.5" />
-              {lang === 'pt-BR' ? 'Selecionar pasta manualmente' : 'Select folder manually'}
+              <FolderSearch aria-hidden="true" className="size-3.5" />
+              {t.backup.manualFolder}
             </button>
           </div>
         </div>
@@ -148,22 +164,23 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
               key={app.id}
               type="button"
               disabled={!app.available}
+              aria-pressed={selectedApp === app.id}
               onClick={() => {
                 setSelectedApp(app.id);
                 void runScan(app.id);
               }}
               className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                 selectedApp === app.id
-                  ? 'border-spectrum-accent bg-spectrum-accent/15 text-[#F5F5F5]'
+                  ? 'border-spectrum-accent bg-spectrum-accent/15 text-spectrum-text-primary'
                   : app.available
-                    ? 'border-spectrum-border bg-spectrum-canvas text-[#B3B3B3] hover:border-spectrum-accent'
-                    : 'cursor-not-allowed border-spectrum-border/60 bg-spectrum-canvas/40 text-[#808080]'
+                    ? 'border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary hover:border-spectrum-accent'
+                    : 'cursor-not-allowed border-spectrum-border/60 bg-spectrum-canvas/40 text-spectrum-text-muted'
               }`}
             >
               <span>{app.name}</span>
               {!app.available && (
-                <span className="rounded bg-spectrum-elevated px-1.5 py-0.5 text-[10px]">
-                  {lang === 'pt-BR' ? 'Em breve' : 'Soon'}
+                <span className="rounded bg-spectrum-elevated px-1.5 py-0.5 text-xs">
+                  {t.common.soon}
                 </span>
               )}
             </button>
@@ -171,70 +188,80 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
         </div>
       </section>
 
-      {/* Estado de carregamento ou Vazio */}
-      {!loading && summary && summary.installations.length === 0 ? (
+      {/* Skeleton de carregamento */}
+      {loading ? (
+        <section aria-busy="true" className="space-y-3">
+          <div className="h-24 animate-pulse rounded-lg border border-spectrum-border bg-spectrum-surface" />
+          <div className="h-16 animate-pulse rounded-lg border border-spectrum-border bg-spectrum-surface" />
+          <div className="h-16 animate-pulse rounded-lg border border-spectrum-border bg-spectrum-surface" />
+        </section>
+      ) : summary && summary.installations.length === 0 ? (
+        /* Estado vazio */
         <section className="rounded-lg border border-spectrum-border bg-spectrum-surface p-8 text-center">
-          <FolderSearch className="mx-auto mb-3 h-10 w-10 text-[#808080]" />
-          <h3 className="text-base font-semibold text-[#F5F5F5]">
-            {lang === 'pt-BR'
-              ? 'Nenhuma instalação v24.x+ encontrada automaticamente'
-              : 'No v24.x+ installation detected automatically'}
-          </h3>
-          <p className="mx-auto mt-1 max-w-md text-xs text-[#B3B3B3]">
-            {lang === 'pt-BR'
-              ? 'Verifique se o Adobe Premiere Pro foi aberto ao menos uma vez neste usuário ou selecione a pasta de perfil manualmente.'
-              : 'Verify that Adobe Premiere Pro has been launched at least once for this user, or select a profile folder manually.'}
+          <FolderSearch aria-hidden="true" className="mx-auto mb-3 size-10 text-spectrum-text-muted" />
+          <h2 className="text-balance text-base font-semibold text-spectrum-text-primary">
+            {t.backup.emptyTitle(activeAppName)}
+          </h2>
+          <p className="mx-auto mt-1 max-w-md text-pretty text-sm text-spectrum-text-secondary">
+            {t.backup.emptyBody}
           </p>
           <div className="mt-5 flex justify-center gap-3">
             <button
               type="button"
-              onClick={() => void runScan(selectedApp)}
-              className="rounded-md bg-spectrum-accent px-4 py-2 text-xs font-medium text-white hover:bg-spectrum-accent-hover"
+              onClick={() => void handleManualFolder()}
+              className="rounded-md bg-spectrum-accent px-4 py-2 text-sm font-medium text-white hover:bg-spectrum-accent-hover"
             >
-              {lang === 'pt-BR' ? 'Verificar novamente' : 'Scan again'}
+              {t.backup.manualFolder}
             </button>
             <button
               type="button"
-              onClick={() => void handleManualFolder()}
-              className="rounded-md border border-spectrum-border bg-spectrum-canvas px-4 py-2 text-xs font-medium text-[#F5F5F5] hover:border-spectrum-accent"
+              onClick={() => void runScan(selectedApp)}
+              className="rounded-md border border-spectrum-border bg-spectrum-canvas px-4 py-2 text-sm font-medium text-spectrum-text-primary hover:border-spectrum-accent"
             >
-              {lang === 'pt-BR' ? 'Selecionar pasta manualmente' : 'Select folder manually'}
+              {t.common.scanAgain}
             </button>
           </div>
         </section>
       ) : (
         summary && (
           <>
-            {/* Seletor de Versão & Perfil */}
+            {/* Versão & Perfil */}
             <section className="grid gap-4 rounded-lg border border-spectrum-border bg-spectrum-surface p-4 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#B3B3B3]">
-                  {lang === 'pt-BR' ? 'Versão detectada' : 'Detected version'}
+                <label
+                  htmlFor={versionId}
+                  className="mb-1.5 block text-xs font-medium text-spectrum-text-secondary"
+                >
+                  {t.backup.versionLabel}
                 </label>
                 <select
+                  id={versionId}
                   value={summary.activeVersion || ''}
                   onChange={(e) => void runScan(selectedApp, e.target.value)}
-                  className="w-full rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-2 text-sm text-[#F5F5F5]"
+                  className="w-full rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-2 text-sm text-spectrum-text-primary"
                 >
                   {summary.installations.map((inst) => (
                     <option key={inst.version} value={inst.version}>
-                      {inst.version} ({inst.profiles.length}{' '}
-                      {lang === 'pt-BR' ? 'perfil(is)' : 'profile(s)'})
+                      {inst.version} ({t.backup.profileCount(inst.profiles.length)})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-[#B3B3B3]">
-                  {lang === 'pt-BR' ? 'Perfil (Profile-*)' : 'Profile (Profile-*)'}
+                <label
+                  htmlFor={profileId}
+                  className="mb-1.5 block text-xs font-medium text-spectrum-text-secondary"
+                >
+                  {t.backup.profileLabel}
                 </label>
                 <select
+                  id={profileId}
                   value={summary.activeProfile?.name || ''}
                   onChange={(e) =>
                     void runScan(selectedApp, summary.activeVersion, e.target.value)
                   }
-                  className="w-full rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-2 text-sm text-[#F5F5F5]"
+                  className="w-full rounded-md border border-spectrum-border bg-spectrum-canvas px-3 py-2 text-sm text-spectrum-text-primary"
                 >
                   {(activeInstallation?.profiles || []).map((prof) => (
                     <option key={prof.name} value={prof.name}>
@@ -246,31 +273,54 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
 
               {summary.activeProfile && (
                 <div className="flex items-center justify-between gap-3 rounded-md border border-spectrum-border bg-spectrum-canvas/70 px-3 py-2 md:col-span-2">
-                  <span className="truncate font-mono text-xs text-[#B3B3B3]">
+                  <span className="truncate font-mono text-xs text-spectrum-text-secondary">
                     {summary.activeProfile.path}
                   </span>
                   <button
                     type="button"
                     onClick={() => void window.maeApi.openPath(summary.activeProfile!.path)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded border border-spectrum-border px-2.5 py-1 text-xs text-[#F5F5F5] hover:border-spectrum-accent"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded border border-spectrum-border px-2.5 py-1 text-xs text-spectrum-text-primary hover:border-spectrum-accent"
                   >
-                    <FolderOpen className="h-3.5 w-3.5" />
-                    {lang === 'pt-BR' ? 'Abrir pasta' : 'Open folder'}
+                    <FolderOpen aria-hidden="true" className="size-3.5" />
+                    {t.backup.openProfileFolder}
                   </button>
                 </div>
               )}
             </section>
 
-            {/* Checklist Granular */}
+            {/* 2. Escolha o que incluir + legenda */}
             <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-[#F5F5F5]">
-                  {lang === 'pt-BR' ? 'Checklist granular de customizações' : 'Granular customization checklist'}
-                </h3>
-                <span className="text-xs text-[#B3B3B3]">
-                  {selectedCategories.size}/{summary.categories.length}{' '}
-                  {lang === 'pt-BR' ? 'categorias selecionadas' : 'categories selected'}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-spectrum-text-primary">
+                  {t.backup.sectionItems}
+                </h2>
+                <span className="text-xs tabular-nums text-spectrum-text-secondary">
+                  {t.backup.selectedCount(selectedCategories.size, summary.categories.length)}
                 </span>
+              </div>
+
+              <div className="rounded-lg border border-spectrum-border bg-spectrum-surface/60 p-3 text-xs text-spectrum-text-secondary">
+                <p className="mb-1.5 font-semibold text-spectrum-text-primary">
+                  {t.badges.legendTitle}:
+                </p>
+                <ul className="grid gap-1 md:grid-cols-2">
+                  <li>
+                    <strong className="text-spectrum-ok-text">{t.badges.compatible}:</strong>{' '}
+                    {t.badges.legendCompatible}
+                  </li>
+                  <li>
+                    <strong className="text-spectrum-warn">{t.badges.convert}:</strong>{' '}
+                    {t.badges.legendConvert}
+                  </li>
+                  <li>
+                    <strong className="text-spectrum-warn">{t.badges.checkExtensions}:</strong>{' '}
+                    {t.badges.legendCheckExtensions}
+                  </li>
+                  <li>
+                    <strong className="text-spectrum-info-text">{t.badges.listOnly}:</strong>{' '}
+                    {t.badges.legendListOnly}
+                  </li>
+                </ul>
               </div>
 
               <div className="space-y-2.5">
@@ -281,122 +331,147 @@ export const BackupScanPage: React.FC<BackupScanPageProps> = ({ lang }) => {
                     checked={selectedCategories.has(cat.categoryId)}
                     onToggle={toggleCategory}
                     onOpenPath={(p) => void window.maeApi.openPath(p)}
-                    lang={lang}
                   />
                 ))}
               </div>
             </section>
 
-            {/* Barra de Exportação e Resumo */}
+            {/* 3. Formato e Exportação */}
             <footer className="space-y-4 rounded-lg border border-spectrum-border bg-spectrum-surface p-4">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="text-xs text-[#B3B3B3]">
-                    {lang === 'pt-BR' ? 'Total selecionado:' : 'Selected total:'}{' '}
-                    <strong className="text-[#F5F5F5]">
-                      {totals.files} {lang === 'pt-BR' ? 'arquivos' : 'files'} ({formatBytes(totals.bytes)})
+              <h2 className="text-sm font-semibold text-spectrum-text-primary">
+                {t.backup.sectionExport}
+              </h2>
+
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <fieldset className="space-y-2">
+                  <legend className="text-xs font-medium text-spectrum-text-secondary">
+                    {t.backup.formatLegend}
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={backupFormat === 'folder'}
+                      onClick={() => setBackupFormat('folder')}
+                      className={`flex flex-col items-start rounded-md border px-3 py-2 text-left text-xs ${
+                        backupFormat === 'folder'
+                          ? 'border-spectrum-accent bg-spectrum-accent/15 text-spectrum-text-primary'
+                          : 'border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <FolderOutput aria-hidden="true" className="size-3.5" />
+                        {t.backup.formatFolder}
+                      </span>
+                      <span className="mt-0.5 text-spectrum-text-muted">
+                        {t.backup.formatFolderHint}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={backupFormat === 'archive'}
+                      onClick={() => setBackupFormat('archive')}
+                      className={`flex flex-col items-start rounded-md border px-3 py-2 text-left text-xs ${
+                        backupFormat === 'archive'
+                          ? 'border-spectrum-accent bg-spectrum-accent/15 text-spectrum-text-primary'
+                          : 'border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <Archive aria-hidden="true" className="size-3.5" />
+                        {t.backup.formatArchive}
+                      </span>
+                      <span className="mt-0.5 text-spectrum-text-muted">
+                        {t.backup.formatArchiveHint}
+                      </span>
+                    </button>
+                  </div>
+                </fieldset>
+
+                <div className="flex flex-col items-end gap-1.5">
+                  <div className="text-xs tabular-nums text-spectrum-text-secondary">
+                    {t.backup.total}:{' '}
+                    <strong className="text-spectrum-text-primary">
+                      {t.common.files(totals.files)} ({formatBytes(totals.bytes)})
                     </strong>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setBackupFormat('folder')}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium ${
-                        backupFormat === 'folder'
-                          ? 'border-spectrum-accent bg-spectrum-accent/15 text-[#F5F5F5]'
-                          : 'border-spectrum-border bg-spectrum-canvas text-[#B3B3B3]'
-                      }`}
-                    >
-                      <FolderOutput className="h-3.5 w-3.5" />
-                      {lang === 'pt-BR' ? 'Pasta aberta' : 'Open folder'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBackupFormat('archive')}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium ${
-                        backupFormat === 'archive'
-                          ? 'border-spectrum-accent bg-spectrum-accent/15 text-[#F5F5F5]'
-                          : 'border-spectrum-border bg-spectrum-canvas text-[#B3B3B3]'
-                      }`}
-                    >
-                      <Archive className="h-3.5 w-3.5" />
-                      {lang === 'pt-BR' ? 'Arquivo único (.maebackup)' : 'Single file (.maebackup)'}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={exporting || selectedCategories.size === 0}
+                    onClick={() => void handleExportBackup()}
+                    className="rounded-md bg-spectrum-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-spectrum-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {exporting ? t.backup.exporting : t.backup.export}
+                  </button>
+                  {selectedCategories.size === 0 && (
+                    <p className="text-xs text-spectrum-text-muted">{t.backup.needItem}</p>
+                  )}
                 </div>
-
-                <button
-                  type="button"
-                  disabled={exporting || selectedCategories.size === 0}
-                  onClick={() => void handleExportBackup()}
-                  className="rounded-md bg-spectrum-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-spectrum-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {exporting
-                    ? lang === 'pt-BR'
-                      ? 'Exportando...'
-                      : 'Exporting...'
-                    : lang === 'pt-BR'
-                      ? 'Exportar Backup'
-                      : 'Export Backup'}
-                </button>
               </div>
 
               {exporting && progress && (
                 <div className="space-y-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas p-3 text-xs">
-                  <div className="flex justify-between text-[#B3B3B3]">
+                  <div className="flex justify-between tabular-nums text-spectrum-text-secondary">
                     <span>
                       {progress.phase === 'hashing'
-                        ? lang === 'pt-BR'
-                          ? 'Calculando SHA-256...'
-                          : 'Computing SHA-256...'
+                        ? t.backup.phaseHashing
                         : progress.phase === 'writing'
-                          ? lang === 'pt-BR'
-                            ? 'Gravando backup...'
-                            : 'Writing backup...'
-                          : lang === 'pt-BR'
-                            ? 'Coletando arquivos...'
-                            : 'Collecting files...'}
+                          ? t.backup.phaseWriting
+                          : t.backup.phaseCollecting}
                     </span>
                     <span>
                       {progress.current}/{progress.total}
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-spectrum-elevated">
+                  <div
+                    role="progressbar"
+                    aria-label={t.backup.progressAria}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progressPercent}
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-spectrum-elevated"
+                  >
                     <div
                       className="h-full bg-spectrum-accent transition-all"
-                      style={{
-                        width: `${progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0}%`
-                      }}
+                      style={{ width: `${progressPercent}%` }}
                     />
                   </div>
                 </div>
               )}
 
-              {exportError && (
-                <div className="rounded-md border border-spectrum-danger/40 bg-spectrum-danger-bg p-3 text-xs text-spectrum-danger">
-                  {exportError}
-                </div>
+              {exportError !== null && (
+                <ErrorMessage title={t.backup.errorTitle} error={exportError} />
               )}
 
               {backupResult && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-spectrum-ok/40 bg-spectrum-ok-bg p-3 text-xs">
-                  <div className="flex items-center gap-2 text-[#F5F5F5]">
-                    <CheckCircle2 className="h-4 w-4 text-spectrum-ok" />
-                    <div>
-                      <p className="font-medium">
-                        {lang === 'pt-BR' ? 'Backup concluído!' : 'Backup completed!'} ({backupResult.totalFiles}{' '}
-                        {lang === 'pt-BR' ? 'arquivos' : 'files'}, {formatBytes(backupResult.totalBytes)})
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-spectrum-ok/40 bg-spectrum-ok-bg p-3 text-xs"
+                >
+                  <div className="flex items-start gap-2 text-spectrum-text-primary">
+                    <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-spectrum-ok-text" />
+                    <div className="space-y-0.5">
+                      <p className="font-semibold">
+                        {t.backup.successTitle}{' '}
+                        <span className="font-normal tabular-nums">
+                          {t.backup.successBody(
+                            t.common.files(backupResult.totalFiles),
+                            formatBytes(backupResult.totalBytes)
+                          )}
+                        </span>
                       </p>
-                      <p className="font-mono text-[11px] text-[#B3B3B3]">{backupResult.outputPath}</p>
+                      <p className="font-mono text-xs text-spectrum-text-secondary">
+                        {backupResult.outputPath}
+                      </p>
+                      <p className="text-spectrum-text-secondary">{t.backup.successTip}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => void window.maeApi.openPath(backupResult.outputPath)}
-                    className="inline-flex items-center gap-1.5 rounded border border-spectrum-ok/50 px-3 py-1.5 text-xs font-medium text-[#F5F5F5] hover:bg-spectrum-ok/20"
+                    className="inline-flex items-center gap-1.5 rounded border border-spectrum-ok/50 px-3 py-1.5 text-xs font-medium text-spectrum-text-primary hover:bg-spectrum-ok/20"
                   >
-                    <FolderOpen className="h-3.5 w-3.5" />
-                    {lang === 'pt-BR' ? 'Abrir destino' : 'Open destination'}
+                    <FolderOpen aria-hidden="true" className="size-3.5" />
+                    {t.common.openDestination}
                   </button>
                 </div>
               )}
