@@ -1,6 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { RunningAdobeProcess } from '../core/systemTools';
-import { AdobeAppId, AdobeAppInfo, BackupProgress, BackupRequest, BackupResult, ScanSummary } from '../core/types';
+import {
+  AdobeAppId,
+  AdobeAppInfo,
+  BackupProgress,
+  BackupRequest,
+  BackupResult,
+  LoadedBackup,
+  RestorePlan,
+  RestoreRequest,
+  RestoreResult,
+  RollbackRecord,
+  ScanSummary
+} from '../core/types';
 
 export interface MaeApi {
   listApps: () => Promise<AdobeAppInfo[]>;
@@ -10,6 +22,13 @@ export interface MaeApi {
   runBackup: (request: BackupRequest) => Promise<BackupResult>;
   onBackupProgress: (listener: (progress: BackupProgress) => void) => () => void;
   checkRunningProcesses: () => Promise<RunningAdobeProcess[]>;
+  selectBackupSource: (kind: 'file' | 'folder') => Promise<string | null>;
+  loadBackup: (sourcePath: string) => Promise<LoadedBackup>;
+  buildRestorePlan: (loaded: LoadedBackup, request: RestoreRequest) => Promise<RestorePlan>;
+  executeRestore: (loaded: LoadedBackup, plan: RestorePlan) => Promise<RestoreResult>;
+  listRollbacks: () => Promise<RollbackRecord[]>;
+  rollbackRestore: (rollbackId: string) => Promise<void>;
+  deleteRollback: (rollbackId: string) => Promise<void>;
   openPath: (targetPath: string) => Promise<void>;
 }
 
@@ -26,6 +45,13 @@ const maeApi: MaeApi = {
     return () => ipcRenderer.removeListener('mae:backup-progress', handler);
   },
   checkRunningProcesses: () => ipcRenderer.invoke('mae:check-running-processes'),
+  selectBackupSource: (kind) => ipcRenderer.invoke('mae:select-backup-source', kind),
+  loadBackup: (sourcePath) => ipcRenderer.invoke('mae:load-backup', sourcePath),
+  buildRestorePlan: (loaded, request) => ipcRenderer.invoke('mae:build-restore-plan', { loaded, request }),
+  executeRestore: (loaded, plan) => ipcRenderer.invoke('mae:execute-restore', { loaded, plan }),
+  listRollbacks: () => ipcRenderer.invoke('mae:list-rollbacks'),
+  rollbackRestore: (rollbackId) => ipcRenderer.invoke('mae:rollback-restore', rollbackId),
+  deleteRollback: (rollbackId) => ipcRenderer.invoke('mae:delete-rollback', rollbackId),
   openPath: (targetPath) => ipcRenderer.invoke('mae:open-path', targetPath)
 };
 

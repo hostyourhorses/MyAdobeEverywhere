@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-12-11
+### FEAT-004: Restauração Segura (Dry-Run, Mesclar) e Rollback em 1 Clique
+- `restoreEngine.ts`: leitura e validação de `.maebackup` via `yauzl` (com proteção contra *Zip Slip*) e pasta aberta com verificação integral de SHA-256.
+- Preview **Dry-Run** (`buildRestorePlan`), restauração em modo **Mesclar** / **Substituir**, conversão `.kys` (`_original/`) e injeção segura de Label Colors.
+- Auto-Snapshot em `<userData>/rollbacks/` e **Rollback em 1 clique** nas telas `RestorePage` e `RollbackPage`.
+
 ## [0.3.0] - 2026-12-11
 ### FEAT-003: Conversores Cross-OS (.kys, Label Colors) e ProcessGuard
 - `kysConverter.ts`: conversão bidirecional XML de atalhos `.kys` (`Ctrl ↔ Cmd`), validação XML e detecção de conflitos macOS (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`).
