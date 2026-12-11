@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0] - 2026-12-11
+### FEAT-009: Robustez Multi-App, Associação .maebackup e Progresso
+- `systemTools.ts`: `ProcessGuard` ampliado para detectar Premiere Pro, Media Encoder, After Effects, Photoshop e Illustrator, com `pgrep -x` no macOS.
+- `restoreEngine.ts`: progresso em tempo real (`executeRestore` e `rollbackRestore`) e aviso explícito no plano para atalhos cross-OS não-`.kys` (`.psp`, `aeks/`).
+- `main/index.ts` & `preload/index.ts`: abertura direta de arquivos `.maebackup` via associação de extensão (`open-file`, `second-instance`, `process.argv`) e canais IPC de progresso.
+- `RestorePage.tsx` & `RollbackPage.tsx`: barras de progresso acessíveis e carregamento automático do backup aberto pelo SO.
+
 ## [0.8.0] - 2026-12-11
 ### FEAT-008: Polimento de UI, Textos e Acessibilidade
 - Centralização completa dos textos em `src/renderer/i18n/` (`pt-BR` e `en-US`) com linguagem simples, um nome por conceito e persistência do idioma (`REG-012`, `RF-014`).

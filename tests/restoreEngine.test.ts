@@ -132,4 +132,54 @@ describe('restoreEngine', () => {
 
     await expect(loadAndValidateBackup(backup.outputPath)).rejects.toThrow(/SHA-256/i);
   });
+
+  it('emite progresso em executeRestore/rollbackRestore e avisa sobre atalhos nao-.kys em cross-OS', async () => {
+    const psHome = makeTempDir();
+    const macHome = makeTempDir();
+    const dest = makeTempDir();
+    const rollbacksDir = makeTempDir();
+
+    const psSettings = path.join(psHome, 'Library', 'Preferences', 'Adobe Photoshop 2025 Settings');
+    fs.mkdirSync(psSettings, { recursive: true });
+    fs.writeFileSync(path.join(psSettings, 'Keyboard Shortcuts.psp'), 'binary-psp');
+
+    const psCtx: OsContext = { platform: 'darwin', homeDir: psHome, env: {} };
+    const summary = scanAdobeApp('photoshop', psCtx);
+    const backup = await runBackup({
+      summary,
+      selectedCategories: ['shortcuts'],
+      format: 'folder',
+      destinationDir: dest
+    });
+
+    const loaded = await loadAndValidateBackup(backup.outputPath);
+    loaded.manifest.sourceOs = 'win32';
+    const plan = buildRestorePlan(
+      loaded,
+      {
+        selectedCategories: ['shortcuts'],
+        targetVersion: 'Adobe Photoshop 2025 Settings',
+        targetProfileName: 'Default',
+        convertKys: true,
+        mode: 'merge'
+      },
+      { platform: 'darwin', homeDir: macHome, env: {} }
+    );
+
+    expect(plan.warnings.some((w) => w.includes('.kys'))).toBe(true);
+    expect(plan.items[0].action).toBe('copy-direct');
+    expect(plan.items[0].note).toContain('sem conversão');
+
+    const restoreEvents: string[] = [];
+    const res = executeRestore(loaded, plan, rollbacksDir, (p) => {
+      restoreEvents.push(`${p.phase}:${p.current}/${p.total}`);
+    });
+    expect(restoreEvents).toEqual(['applying:1/1', 'done:1/1']);
+
+    const rollbackEvents: string[] = [];
+    rollbackRestore(rollbacksDir, res.rollbackId, (p) => {
+      rollbackEvents.push(`${p.phase}:${p.current}/${p.total}`);
+    });
+    expect(rollbackEvents).toEqual(['rollback:1/1', 'done:1/1']);
+  });
 });

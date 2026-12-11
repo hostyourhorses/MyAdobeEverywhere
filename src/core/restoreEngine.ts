@@ -15,6 +15,7 @@ import {
   OsContext,
   RestorePlan,
   RestorePlanItem,
+  RestoreProgress,
   RestoreRequest,
   RestoreResult,
   RollbackRecord
@@ -232,6 +233,12 @@ export function buildRestorePlan(
       continue;
     }
 
+    if (isCrossOs && file.category === 'shortcuts' && !isKys) {
+      warnings.push(
+        'Atalhos que não são .kys (ex.: Photoshop .psp ou After Effects aeks/) não possuem conversão automática Win <-> Mac e serão copiados sem alteração.'
+      );
+    }
+
     if (request.mode === 'merge' && fs.existsSync(targetPath)) {
       items.push({
         category: file.category,
@@ -247,7 +254,10 @@ export function buildRestorePlan(
       category: file.category,
       relativePath: file.relativePath,
       targetPath,
-      action: 'copy-direct'
+      action: 'copy-direct',
+      ...(isCrossOs && file.category === 'shortcuts' && !isKys
+        ? { note: 'Copiado sem conversão automática de modificadores' }
+        : {})
     });
   }
 
@@ -257,14 +267,15 @@ export function buildRestorePlan(
     targetVersion: request.targetVersion,
     targetProfile: request.targetProfileName,
     items,
-    warnings
+    warnings: Array.from(new Set(warnings))
   };
 }
 
 export function executeRestore(
   loaded: LoadedBackup,
   plan: RestorePlan,
-  rollbacksRootDir: string
+  rollbacksRootDir: string,
+  onProgress?: (progress: RestoreProgress) => void
 ): RestoreResult {
   const backupRoot = loaded.extractedDir || loaded.sourcePath;
   const rollbackId = new Date().toISOString().replace(/[:.]/g, '-');
@@ -291,7 +302,16 @@ export function executeRestore(
     }
   };
 
+  const totalItems = plan.items.length;
+
   plan.items.forEach((item, idx) => {
+    onProgress?.({
+      phase: 'applying',
+      current: idx + 1,
+      total: totalItems,
+      currentFile: item.relativePath
+    });
+
     if (item.action === 'skip-existing' || item.action === 'inventory-only') {
       skippedCount++;
       return;
@@ -352,6 +372,8 @@ export function executeRestore(
 
   fs.writeFileSync(path.join(snapshotDir, 'rollback.json'), JSON.stringify(record, null, 2), 'utf-8');
 
+  onProgress?.({ phase: 'done', current: totalItems, total: totalItems });
+
   return {
     appliedCount,
     skippedCount,
@@ -378,7 +400,11 @@ export function listRollbacks(rollbacksRootDir: string): RollbackRecord[] {
   return records.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export function rollbackRestore(rollbacksRootDir: string, rollbackId: string): void {
+export function rollbackRestore(
+  rollbacksRootDir: string,
+  rollbackId: string,
+  onProgress?: (progress: RestoreProgress) => void
+): void {
   const snapshotDir = path.join(rollbacksRootDir, rollbackId);
   const jsonPath = path.join(snapshotDir, 'rollback.json');
   if (!fs.existsSync(jsonPath)) {
@@ -386,20 +412,38 @@ export function rollbackRestore(rollbacksRootDir: string, rollbackId: string): v
   }
 
   const record = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as RollbackRecord;
+  const totalSteps = record.createdFiles.length + record.backedUpFiles.length;
+  let currentStep = 0;
 
   for (const created of record.createdFiles) {
+    currentStep++;
+    onProgress?.({
+      phase: 'rollback',
+      current: currentStep,
+      total: totalSteps,
+      currentFile: path.basename(created)
+    });
     if (fs.existsSync(created)) {
       fs.rmSync(created, { force: true });
     }
   }
 
   for (const backed of record.backedUpFiles) {
+    currentStep++;
+    onProgress?.({
+      phase: 'rollback',
+      current: currentStep,
+      total: totalSteps,
+      currentFile: path.basename(backed.originalTargetPath)
+    });
     const snapFile = path.join(snapshotDir, ...backed.snapshotRelativePath.split('/'));
     if (fs.existsSync(snapFile)) {
       fs.mkdirSync(path.dirname(backed.originalTargetPath), { recursive: true });
       fs.copyFileSync(snapFile, backed.originalTargetPath);
     }
   }
+
+  onProgress?.({ phase: 'done', current: totalSteps, total: totalSteps });
 }
 
 export function deleteRollback(rollbacksRootDir: string, rollbackId: string): void {

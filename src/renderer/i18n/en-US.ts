@@ -170,6 +170,7 @@ export const enUS: Dictionary = {
     applyTitle: '4. Apply',
     apply: 'Apply restore',
     applying: 'Applying…',
+    progressText: (current: number, total: number) => `Applying ${current} of ${total}`,
     needPreview: 'See the preview of changes to continue.',
     confirmTitle: 'Apply the restore?',
     confirmBody:
@@ -195,6 +196,8 @@ export const enUS: Dictionary = {
     entryDetail: (source: string, version: string, profile: string) =>
       `Came from ${source}, applied to ${version} / ${profile}`,
     undo: 'Undo restore',
+    undoing: 'Undoing…',
+    progressText: (current: number, total: number) => `Restoring ${current} of ${total}`,
     undoAria: (date: string) => `Undo the restore from ${date}`,
     delete: 'Delete',
     deleteAria: (date: string) => `Delete the restore point from ${date}`,

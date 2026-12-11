@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { History, RotateCcw, Trash2 } from 'lucide-react';
 import type { RunningAdobeProcess } from '../../core/systemTools';
-import type { RollbackRecord } from '../../core/types';
+import type { RestoreProgress, RollbackRecord } from '../../core/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { OpenAppsBanner } from '../components/OpenAppsBanner';
@@ -22,6 +22,8 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [rollbackProgress, setRollbackProgress] = useState<RestoreProgress | null>(null);
 
   const load = async () => {
     const [list, procs] = await Promise.all([
@@ -34,6 +36,7 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
 
   useEffect(() => {
     void load();
+    return window.maeApi.onRollbackProgress(setRollbackProgress);
   }, []);
 
   const handleConfirm = async () => {
@@ -42,6 +45,8 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
     setPending(null);
     setActionError(null);
     setMessage(null);
+    setBusy(true);
+    setRollbackProgress(null);
     try {
       if (kind === 'undo') {
         await window.maeApi.rollbackRestore(record.id);
@@ -52,6 +57,9 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
       await load();
     } catch (err) {
       setActionError(err);
+    } finally {
+      setBusy(false);
+      setRollbackProgress(null);
     }
   };
 
@@ -69,6 +77,31 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
           </h1>
           <p className="text-pretty text-sm text-spectrum-text-secondary">{t.history.intro}</p>
         </div>
+
+        {busy && rollbackProgress && rollbackProgress.total > 0 && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-spectrum-text-secondary">
+              <span>{t.history.progressText(rollbackProgress.current, rollbackProgress.total)}</span>
+              <span className="tabular-nums">
+                {Math.round((rollbackProgress.current / rollbackProgress.total) * 100)}%
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuenow={rollbackProgress.current}
+              aria-valuemin={0}
+              aria-valuemax={rollbackProgress.total}
+              className="h-2 w-full overflow-hidden rounded-full bg-spectrum-canvas"
+            >
+              <div
+                className="h-full bg-spectrum-accent transition-all"
+                style={{
+                  width: `${Math.round((rollbackProgress.current / rollbackProgress.total) * 100)}%`
+                }}
+              />
+            </div>
+          </div>
+        )}
 
         {actionError !== null && (
           <ErrorMessage title={t.history.errorTitle} error={actionError} />
