@@ -3,6 +3,7 @@ import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { listAdobeApps } from '../core/appRegistry';
 import '../core/apps/premiereAdapter';
+import '../core/apps/afterEffectsAdapter';
 import { runBackup } from '../core/backupEngine';
 import {
   buildRestorePlan,

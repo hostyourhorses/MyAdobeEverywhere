@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.6.0] - 2026-12-11
+### FEAT-006: Módulo Adobe After Effects (v24.x+)
+- Adicionado `afterEffectsAdapter.ts` com suporte a Workspaces (`ModifiedWorkspaces/`), Atalhos (`aeks/`), User Presets (`.ffx`), `Scripts/ScriptUI Panels/` e Prefs.
+- Suporte a perfil `Default` em `scanner.ts` para aplicativos Adobe que não usam subpastas `Profile-*`.
+
 ## [0.5.0] - 2026-12-11
 ### FEAT-005: Incrementos CEP/UXP, Associação .maebackup e Empacotamento
 - `systemTools.ts`: ativação de `PlayerDebugMode` (`CSXS.11`/`CSXS.12`) no Windows/macOS e detecção de `UnifiedPluginInstallerAgent` (UPIA).
