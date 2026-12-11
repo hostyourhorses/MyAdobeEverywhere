@@ -1,0 +1,19 @@
+# Segredos e variaveis de ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Dependencias e builds
+node_modules/
+dist/
+build/
+.cache/
+*.log
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
