@@ -3,6 +3,7 @@ import path from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 import { getAdobeAppAdapter } from './appRegistry';
 import './apps/premiereAdapter';
+import './apps/afterEffectsAdapter';
 import {
   AdobeAppAdapter,
   AdobeAppId,
@@ -183,7 +184,7 @@ function discoverProfiles(versionDir: string, version: string): AppProfile[] {
     return [];
   }
 
-  return entries
+  const found = entries
     .filter((entry) => entry.isDirectory() && entry.name.startsWith('Profile-'))
     .map((entry) => ({
       name: entry.name,
@@ -191,6 +192,11 @@ function discoverProfiles(versionDir: string, version: string): AppProfile[] {
       path: path.join(versionDir, entry.name)
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
+
+  if (found.length === 0) {
+    return [{ name: 'Default', version, path: versionDir }];
+  }
+  return found;
 }
 
 export function discoverInstallations(
