@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-12-11
+### FEAT-007: Módulos Adobe Photoshop e Adobe Illustrator
+- Adicionados `photoshopAdapter.ts` e `illustratorAdapter.ts` completando os 4 aplicativos Adobe no seletor (Premiere Pro, After Effects, Photoshop e Illustrator).
+- Cobertura de testes `psAiAdapters.test.ts` (`25/25` testes passando).
+
 ## [0.6.0] - 2026-12-11
 ### FEAT-006: Módulo Adobe After Effects (v24.x+)
 - Adicionado `afterEffectsAdapter.ts` com suporte a Workspaces (`ModifiedWorkspaces/`), Atalhos (`aeks/`), User Presets (`.ffx`), `Scripts/ScriptUI Panels/` e Prefs.
