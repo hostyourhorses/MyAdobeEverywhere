@@ -31,6 +31,7 @@ function createWindow(): BrowserWindow {
     minHeight: 640,
     backgroundColor: '#1E1E1E',
     title: 'MyAdobeEverywhere (MAe)',
+    icon: path.join(__dirname, '../../build/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
