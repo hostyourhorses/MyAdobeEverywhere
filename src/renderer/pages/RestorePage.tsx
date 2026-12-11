@@ -14,6 +14,8 @@ export const RestorePage: React.FC<RestorePageProps> = ({ lang }) => {
   const [targetVersion, setTargetVersion] = useState('25.0');
   const [targetProfileName, setTargetProfileName] = useState('Profile-Default');
   const [convertKys, setConvertKys] = useState(true);
+  const [enableDebugMode, setEnableDebugMode] = useState(true);
+  const [upiaAvailable, setUpiaAvailable] = useState(false);
   const [mode, setMode] = useState<'merge' | 'overwrite'>('merge');
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(new Set());
   const [plan, setPlan] = useState<RestorePlan | null>(null);
@@ -27,6 +29,7 @@ export const RestorePage: React.FC<RestorePageProps> = ({ lang }) => {
 
   useEffect(() => {
     void checkProcesses();
+    void window.maeApi.detectUpia().then((res) => setUpiaAvailable(res.available));
   }, []);
 
   const handleSelectSource = async (kind: 'file' | 'folder') => {
@@ -70,6 +73,9 @@ export const RestorePage: React.FC<RestorePageProps> = ({ lang }) => {
     setBusy(true);
     try {
       const res = await window.maeApi.executeRestore(loaded, plan);
+      if (enableDebugMode) {
+        await window.maeApi.enablePlayerDebugMode();
+      }
       setResult(res);
     } finally {
       setBusy(false);
@@ -215,6 +221,14 @@ export const RestorePage: React.FC<RestorePageProps> = ({ lang }) => {
               />
               {lang === 'pt-BR' ? 'Converter atalhos .kys (Ctrl ↔ Cmd)' : 'Convert .kys shortcuts (Ctrl ↔ Cmd)'}
             </label>
+            <label className="flex items-center gap-2 text-[#F5F5F5]">
+              <input
+                type="checkbox"
+                checked={enableDebugMode}
+                onChange={(e) => setEnableDebugMode(e.target.checked)}
+              />
+              {lang === 'pt-BR' ? 'Ativar PlayerDebugMode (CSXS.11/12)' : 'Enable PlayerDebugMode (CSXS.11/12)'}
+            </label>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -283,14 +297,50 @@ export const RestorePage: React.FC<RestorePageProps> = ({ lang }) => {
           )}
 
           {result && (
-            <div className="flex items-center gap-2.5 rounded-md border border-spectrum-ok/40 bg-spectrum-ok-bg p-3 text-xs text-[#F5F5F5]">
-              <CheckCircle2 className="h-4 w-4 text-spectrum-ok" />
-              <span>
-                {lang === 'pt-BR' ? 'Restauração concluída!' : 'Restore completed!'} {result.appliedCount}{' '}
-                {lang === 'pt-BR' ? 'aplicados' : 'applied'}, {result.convertedCount}{' '}
-                {lang === 'pt-BR' ? 'convertidos' : 'converted'}, {result.skippedCount}{' '}
-                {lang === 'pt-BR' ? 'pulados' : 'skipped'} (Rollback ID: {result.rollbackId}).
-              </span>
+            <div className="space-y-3 rounded-md border border-spectrum-ok/40 bg-spectrum-ok-bg p-3 text-xs text-[#F5F5F5]">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="h-4 w-4 text-spectrum-ok" />
+                <span>
+                  {lang === 'pt-BR' ? 'Restauração concluída!' : 'Restore completed!'} {result.appliedCount}{' '}
+                  {lang === 'pt-BR' ? 'aplicados' : 'applied'}, {result.convertedCount}{' '}
+                  {lang === 'pt-BR' ? 'convertidos' : 'converted'}, {result.skippedCount}{' '}
+                  {lang === 'pt-BR' ? 'pulados' : 'skipped'} (Rollback ID: {result.rollbackId}).
+                </span>
+              </div>
+
+              {loaded.manifest.nativeInventory.length > 0 && (
+                <div className="rounded border border-spectrum-border bg-spectrum-canvas/80 p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      {lang === 'pt-BR'
+                        ? `Checklist de Plugins Nativos & UXP (${loaded.manifest.nativeInventory.length})`
+                        : `Native Plugins & UXP Checklist (${loaded.manifest.nativeInventory.length})`}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {upiaAvailable && (
+                        <span className="rounded bg-spectrum-info-bg px-2 py-0.5 text-[10px] text-spectrum-info">
+                          UPIA detectado
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const md = [
+                            '# Checklist de Plugins Nativos & UXP',
+                            ...loaded.manifest.nativeInventory.map(
+                              (i) => `- [ ] [${i.kind.toUpperCase()}] ${i.name} (${i.sourcePath})`
+                            )
+                          ].join('\n');
+                          void window.maeApi.saveTextFile('checklist-plugins-mae.md', md);
+                        }}
+                        className="rounded border border-spectrum-border px-2.5 py-1 text-[11px] hover:border-spectrum-accent"
+                      >
+                        {lang === 'pt-BR' ? 'Salvar checklist (.md)' : 'Save checklist (.md)'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>

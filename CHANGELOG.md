@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0] - 2026-12-11
+### FEAT-005: Incrementos CEP/UXP, Associação .maebackup e Empacotamento
+- `systemTools.ts`: ativação de `PlayerDebugMode` (`CSXS.11`/`CSXS.12`) no Windows/macOS e detecção de `UnifiedPluginInstallerAgent` (UPIA).
+- `RestorePage.tsx`: checkbox `Ativar PlayerDebugMode` e exportação do checklist de plugins nativos/UXP em `.md`.
+- Empacotamento e CI/CD: `electron-builder.yml` (`.exe` NSIS/Portable + `.dmg` universal + associação `.maebackup`) e `.github/workflows/build.yml`.
+
 ## [0.4.0] - 2026-12-11
 ### FEAT-004: Restauração Segura (Dry-Run, Mesclar) e Rollback em 1 Clique
 - `restoreEngine.ts`: leitura e validação de `.maebackup` via `yauzl` (com proteção contra *Zip Slip*) e pasta aberta com verificação integral de SHA-256.
