@@ -48,47 +48,53 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, lang }) => {
           </span>
         </button>
 
-        <div className="flex flex-col justify-between rounded-lg border border-spectrum-border bg-spectrum-surface/50 p-5 opacity-75">
+        <button
+          type="button"
+          onClick={() => onNavigate('restore')}
+          className="group flex flex-col justify-between rounded-lg border border-spectrum-border bg-spectrum-surface p-5 text-left transition-colors hover:border-spectrum-accent hover:bg-spectrum-elevated"
+        >
           <div className="space-y-3">
-            <div className="inline-flex rounded-lg bg-spectrum-elevated p-2.5 text-[#808080]">
+            <div className="inline-flex rounded-lg bg-spectrum-accent/15 p-2.5 text-spectrum-accent">
               <PackageCheck className="h-5 w-5" />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#F5F5F5]">
-                {lang === 'pt-BR' ? 'Restaurar (Colar)' : 'Restore (Paste)'}
-              </h3>
-              <span className="rounded-full border border-spectrum-border px-2 py-0.5 text-[10px] text-[#808080]">
-                {lang === 'pt-BR' ? 'Em breve' : 'Coming soon'}
-              </span>
-            </div>
+            <h3 className="text-base font-semibold text-[#F5F5F5]">
+              {lang === 'pt-BR' ? 'Restaurar (Colar)' : 'Restore (Paste)'}
+            </h3>
             <p className="text-xs leading-relaxed text-[#B3B3B3]">
               {lang === 'pt-BR'
                 ? 'Importe .maebackup ou pasta aberta com Dry-Run, conversão .kys e ProcessGuard.'
                 : 'Import .maebackup or open folder with Dry-Run preview, .kys conversion, and ProcessGuard.'}
             </p>
           </div>
-        </div>
+          <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-spectrum-accent">
+            {lang === 'pt-BR' ? 'Restaurar agora' : 'Restore now'}
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </button>
 
-        <div className="flex flex-col justify-between rounded-lg border border-spectrum-border bg-spectrum-surface/50 p-5 opacity-75">
+        <button
+          type="button"
+          onClick={() => onNavigate('rollback')}
+          className="group flex flex-col justify-between rounded-lg border border-spectrum-border bg-spectrum-surface p-5 text-left transition-colors hover:border-spectrum-accent hover:bg-spectrum-elevated"
+        >
           <div className="space-y-3">
-            <div className="inline-flex rounded-lg bg-spectrum-elevated p-2.5 text-[#808080]">
+            <div className="inline-flex rounded-lg bg-spectrum-accent/15 p-2.5 text-spectrum-accent">
               <History className="h-5 w-5" />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-[#F5F5F5]">
-                {lang === 'pt-BR' ? 'Histórico / Rollback' : 'History / Rollback'}
-              </h3>
-              <span className="rounded-full border border-spectrum-border px-2 py-0.5 text-[10px] text-[#808080]">
-                {lang === 'pt-BR' ? 'Em breve' : 'Coming soon'}
-              </span>
-            </div>
+            <h3 className="text-base font-semibold text-[#F5F5F5]">
+              {lang === 'pt-BR' ? 'Histórico / Rollback' : 'History / Rollback'}
+            </h3>
             <p className="text-xs leading-relaxed text-[#B3B3B3]">
               {lang === 'pt-BR'
                 ? 'Snapshots automáticos antes de cada restauração para desfazer em 1 clique.'
                 : 'Automatic snapshots before each restore to undo in 1 click.'}
             </p>
           </div>
-        </div>
+          <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-spectrum-accent">
+            {lang === 'pt-BR' ? 'Ver snapshots' : 'View snapshots'}
+            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+          </span>
+        </button>
       </div>
     </main>
   );

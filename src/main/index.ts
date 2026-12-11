@@ -3,9 +3,17 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { listAdobeApps } from '../core/appRegistry';
 import '../core/apps/premiereAdapter';
 import { runBackup } from '../core/backupEngine';
+import {
+  buildRestorePlan,
+  deleteRollback,
+  executeRestore,
+  listRollbacks,
+  loadAndValidateBackup,
+  rollbackRestore
+} from '../core/restoreEngine';
 import { createDefaultOsContext, scanAdobeApp, scanManualProfileFolder } from '../core/scanner';
 import { checkRunningAdobeProcesses } from '../core/systemTools';
-import { AdobeAppId, BackupRequest } from '../core/types';
+import { AdobeAppId, BackupRequest, LoadedBackup, RestorePlan, RestoreRequest } from '../core/types';
 
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -74,6 +82,50 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('mae:check-running-processes', async () => {
     return checkRunningAdobeProcesses();
+  });
+
+  ipcMain.handle('mae:select-backup-source', async (_event, kind: 'file' | 'folder') => {
+    const result = await dialog.showOpenDialog({
+      properties: kind === 'file' ? ['openFile'] : ['openDirectory'],
+      filters: kind === 'file' ? [{ name: 'MyAdobeEverywhere Backup', extensions: ['maebackup'] }] : undefined,
+      title: kind === 'file' ? 'Selecionar arquivo .maebackup' : 'Selecionar pasta de backup'
+    });
+    if (result.canceled || result.filePaths.length === 0) return null;
+    return result.filePaths[0];
+  });
+
+  ipcMain.handle('mae:load-backup', async (_event, sourcePath: string) => {
+    return loadAndValidateBackup(sourcePath);
+  });
+
+  ipcMain.handle(
+    'mae:build-restore-plan',
+    (_event, args: { loaded: LoadedBackup; request: RestoreRequest }) => {
+      return buildRestorePlan(args.loaded, args.request, createDefaultOsContext());
+    }
+  );
+
+  ipcMain.handle(
+    'mae:execute-restore',
+    (_event, args: { loaded: LoadedBackup; plan: RestorePlan }) => {
+      const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
+      return executeRestore(args.loaded, args.plan, rollbacksDir);
+    }
+  );
+
+  ipcMain.handle('mae:list-rollbacks', () => {
+    const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
+    return listRollbacks(rollbacksDir);
+  });
+
+  ipcMain.handle('mae:rollback-restore', (_event, rollbackId: string) => {
+    const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
+    rollbackRestore(rollbacksDir, rollbackId);
+  });
+
+  ipcMain.handle('mae:delete-rollback', (_event, rollbackId: string) => {
+    const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
+    deleteRollback(rollbacksDir, rollbackId);
   });
 
   ipcMain.handle('mae:open-path', async (_event, targetPath: string) => {

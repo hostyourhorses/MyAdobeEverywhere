@@ -155,3 +155,57 @@ export interface BackupResult {
   totalFiles: number;
   totalBytes: number;
 }
+
+export interface LoadedBackup {
+  format: BackupFormat;
+  sourcePath: string;
+  manifest: BackupManifest;
+  extractedDir?: string;
+}
+
+export type RestoreActionKind = 'copy-direct' | 'convert' | 'create-dir' | 'skip-existing' | 'inventory-only';
+
+export interface RestorePlanItem {
+  category: CategoryId;
+  relativePath: string;
+  targetPath: string;
+  action: RestoreActionKind;
+  note?: string;
+}
+
+export interface RestorePlan {
+  sourceOs: Platform;
+  targetOs: Platform;
+  targetVersion: string;
+  targetProfile: string;
+  items: RestorePlanItem[];
+  warnings: string[];
+}
+
+export interface RestoreRequest {
+  backupSourcePath: string;
+  selectedCategories: CategoryId[];
+  targetVersion: string;
+  targetProfileName: string;
+  convertKys: boolean;
+  mode: 'merge' | 'overwrite';
+}
+
+export interface RestoreResult {
+  appliedCount: number;
+  skippedCount: number;
+  convertedCount: number;
+  rollbackId: string;
+  warnings: string[];
+}
+
+export interface RollbackRecord {
+  id: string;
+  createdAt: string;
+  sourceSummary: string;
+  targetVersion: string;
+  targetProfile: string;
+  backedUpFiles: Array<{ originalTargetPath: string; snapshotRelativePath: string }>;
+  createdFiles: string[];
+  totalBytes: number;
+}

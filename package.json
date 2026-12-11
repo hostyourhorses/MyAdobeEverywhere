@@ -15,13 +15,15 @@
   "dependencies": {
     "archiver": "^8.0.0",
     "fast-xml-parser": "^4.5.0",
-    "lucide-react": "^0.468.0"
+    "lucide-react": "^0.468.0",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/archiver": "^8.0.0",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/yauzl": "^3.4.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "electron": "35.7.5",

@@ -1,7 +1,7 @@
 import React from 'react';
 import logoSvg from '../assets/logo.svg';
 
-export type AppView = 'home' | 'backup';
+export type AppView = 'home' | 'backup' | 'restore' | 'rollback';
 
 interface TopBarProps {
   currentView: AppView;
@@ -54,6 +54,28 @@ export const TopBar: React.FC<TopBarProps> = ({
           }`}
         >
           {lang === 'pt-BR' ? 'Copiar (Backup)' : 'Copy (Backup)'}
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('restore')}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+            currentView === 'restore'
+              ? 'bg-spectrum-accent text-white'
+              : 'text-[#B3B3B3] hover:bg-spectrum-elevated hover:text-[#F5F5F5]'
+          }`}
+        >
+          {lang === 'pt-BR' ? 'Colar (Restaurar)' : 'Paste (Restore)'}
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('rollback')}
+          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+            currentView === 'rollback'
+              ? 'bg-spectrum-accent text-white'
+              : 'text-[#B3B3B3] hover:bg-spectrum-elevated hover:text-[#F5F5F5]'
+          }`}
+        >
+          {lang === 'pt-BR' ? 'Rollback' : 'Rollback'}
         </button>
       </nav>
 
