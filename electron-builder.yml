@@ -1,0 +1,26 @@
+appId: com.hostyourhorses.myadobeeverywhere
+productName: MyAdobeEverywhere
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+fileAssociations:
+  - ext: maebackup
+    name: MyAdobeEverywhere Backup
+    description: Arquivo de backup do MyAdobeEverywhere
+    role: Viewer
+win:
+  target:
+    - nsis
+    - portable
+mac:
+  category: public.app-category.video
+  target:
+    - target: dmg
+      arch:
+        - universal
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

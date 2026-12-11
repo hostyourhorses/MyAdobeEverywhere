@@ -29,6 +29,9 @@ export interface MaeApi {
   listRollbacks: () => Promise<RollbackRecord[]>;
   rollbackRestore: (rollbackId: string) => Promise<void>;
   deleteRollback: (rollbackId: string) => Promise<void>;
+  enablePlayerDebugMode: () => Promise<{ enabledVersions: string[] }>;
+  detectUpia: () => Promise<{ available: boolean; path?: string }>;
+  saveTextFile: (defaultName: string, content: string) => Promise<string | null>;
   openPath: (targetPath: string) => Promise<void>;
 }
 
@@ -52,6 +55,10 @@ const maeApi: MaeApi = {
   listRollbacks: () => ipcRenderer.invoke('mae:list-rollbacks'),
   rollbackRestore: (rollbackId) => ipcRenderer.invoke('mae:rollback-restore', rollbackId),
   deleteRollback: (rollbackId) => ipcRenderer.invoke('mae:delete-rollback', rollbackId),
+  enablePlayerDebugMode: () => ipcRenderer.invoke('mae:enable-player-debug-mode'),
+  detectUpia: () => ipcRenderer.invoke('mae:detect-upia'),
+  saveTextFile: (defaultName, content) =>
+    ipcRenderer.invoke('mae:save-text-file', { defaultName, content }),
   openPath: (targetPath) => ipcRenderer.invoke('mae:open-path', targetPath)
 };
 

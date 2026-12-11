@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
 import { promisify } from 'node:util';
 import { Platform } from './types';
 
@@ -59,4 +60,63 @@ export async function checkRunningAdobeProcesses(
   }
 
   return running;
+}
+
+export async function enableCepPlayerDebugMode(
+  platform: Platform = process.platform === 'win32' ? 'win32' : 'darwin',
+  runner: CommandRunner = defaultRunner
+): Promise<{ enabledVersions: string[] }> {
+  const csxsVersions = ['CSXS.11', 'CSXS.12'];
+  const enabledVersions: string[] = [];
+
+  if (platform === 'win32') {
+    for (const ver of csxsVersions) {
+      await runner('reg', [
+        'add',
+        `HKCU\\Software\\Adobe\\${ver}`,
+        '/v',
+        'PlayerDebugMode',
+        '/t',
+        'REG_SZ',
+        '/d',
+        '1',
+        '/f'
+      ]);
+      enabledVersions.push(ver);
+    }
+    return { enabledVersions };
+  }
+
+  for (const ver of csxsVersions) {
+    await runner('defaults', ['write', `com.adobe.${ver}`, 'PlayerDebugMode', '1']);
+    enabledVersions.push(ver);
+  }
+  try {
+    await runner('killall', ['cfprefsd']);
+  } catch {
+    // cfprefsd pode nao estar ativo em ambientes headless
+  }
+
+  return { enabledVersions };
+}
+
+export function detectUpiaInstaller(
+  platform: Platform = process.platform === 'win32' ? 'win32' : 'darwin',
+  existsSyncFn: (p: string) => boolean = fs.existsSync
+): { available: boolean; path?: string } {
+  const candidates =
+    platform === 'win32'
+      ? [
+          'C:\\Program Files\\Common Files\\Adobe\\Adobe Desktop Common\\RemoteComponents\\UPI\\UnifiedPluginInstallerAgent\\UnifiedPluginInstallerAgent.exe'
+        ]
+      : [
+          '/Library/Application Support/Adobe/Adobe Desktop Common/RemoteComponents/UPI/UnifiedPluginInstallerAgent/UnifiedPluginInstallerAgent.app'
+        ];
+
+  for (const candidate of candidates) {
+    if (existsSyncFn(candidate)) {
+      return { available: true, path: candidate };
+    }
+  }
+  return { available: false };
 }

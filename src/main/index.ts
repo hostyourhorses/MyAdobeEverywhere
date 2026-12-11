@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { listAdobeApps } from '../core/appRegistry';
@@ -12,7 +13,11 @@ import {
   rollbackRestore
 } from '../core/restoreEngine';
 import { createDefaultOsContext, scanAdobeApp, scanManualProfileFolder } from '../core/scanner';
-import { checkRunningAdobeProcesses } from '../core/systemTools';
+import {
+  checkRunningAdobeProcesses,
+  detectUpiaInstaller,
+  enableCepPlayerDebugMode
+} from '../core/systemTools';
 import { AdobeAppId, BackupRequest, LoadedBackup, RestorePlan, RestoreRequest } from '../core/types';
 
 function createWindow(): BrowserWindow {
@@ -126,6 +131,24 @@ function registerIpcHandlers(): void {
   ipcMain.handle('mae:delete-rollback', (_event, rollbackId: string) => {
     const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
     deleteRollback(rollbacksDir, rollbackId);
+  });
+
+  ipcMain.handle('mae:enable-player-debug-mode', async () => {
+    return enableCepPlayerDebugMode();
+  });
+
+  ipcMain.handle('mae:detect-upia', () => {
+    return detectUpiaInstaller();
+  });
+
+  ipcMain.handle('mae:save-text-file', async (_event, args: { defaultName: string; content: string }) => {
+    const res = await dialog.showSaveDialog({
+      defaultPath: args.defaultName,
+      filters: [{ name: 'Markdown', extensions: ['md', 'txt'] }]
+    });
+    if (res.canceled || !res.filePath) return null;
+    fs.writeFileSync(res.filePath, args.content, 'utf-8');
+    return res.filePath;
   });
 
   ipcMain.handle('mae:open-path', async (_event, targetPath: string) => {
