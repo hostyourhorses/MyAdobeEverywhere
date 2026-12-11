@@ -18,9 +18,9 @@ describe('systemTools (ProcessGuard)', () => {
     ]);
   });
 
-  it('detecta Premiere Pro aberto no macOS via pgrep', async () => {
+  it('detecta Premiere Pro aberto no macOS via pgrep -x', async () => {
     const mockRunner: CommandRunner = async (_cmd, args) => {
-      if (args[1] === 'Adobe Premiere Pro') return { stdout: '4521\n' };
+      if (args[0] === '-x' && args[1] === 'Adobe Premiere Pro') return { stdout: '4521\n' };
       throw new Error('not found');
     };
 
@@ -28,6 +28,27 @@ describe('systemTools (ProcessGuard)', () => {
     expect(running).toEqual([
       { name: 'Adobe Premiere Pro', processName: 'Adobe Premiere Pro' }
     ]);
+  });
+
+  it('detecta After Effects, Photoshop e Illustrator abertos no Windows e macOS', async () => {
+    const winRunner: CommandRunner = async () => ({
+      stdout: '"AfterFX.exe","101","Console","1","10 K"\n"Photoshop.exe","102","Console","1","10 K"\n"Illustrator.exe","103","Console","1","10 K"'
+    });
+    const winRunning = await checkRunningAdobeProcesses('win32', winRunner);
+    expect(winRunning.map((p) => p.name)).toEqual([
+      'Adobe After Effects',
+      'Adobe Photoshop',
+      'Adobe Illustrator'
+    ]);
+
+    const macRunner: CommandRunner = async (_cmd, args) => {
+      if (args[0] === '-x' && (args[1] === 'After Effects' || args[1] === 'Adobe Photoshop')) {
+        return { stdout: '888\n' };
+      }
+      throw new Error('not found');
+    };
+    const macRunning = await checkRunningAdobeProcesses('darwin', macRunner);
+    expect(macRunning.map((p) => p.name)).toEqual(['Adobe After Effects', 'Adobe Photoshop']);
   });
 
   it('retorna lista vazia quando nenhum app Adobe esta rodando', async () => {

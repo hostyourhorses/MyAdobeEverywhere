@@ -8,6 +8,7 @@ import {
   BackupResult,
   LoadedBackup,
   RestorePlan,
+  RestoreProgress,
   RestoreRequest,
   RestoreResult,
   RollbackRecord,
@@ -26,8 +27,12 @@ export interface MaeApi {
   loadBackup: (sourcePath: string) => Promise<LoadedBackup>;
   buildRestorePlan: (loaded: LoadedBackup, request: RestoreRequest) => Promise<RestorePlan>;
   executeRestore: (loaded: LoadedBackup, plan: RestorePlan) => Promise<RestoreResult>;
+  onRestoreProgress: (listener: (progress: RestoreProgress) => void) => () => void;
   listRollbacks: () => Promise<RollbackRecord[]>;
   rollbackRestore: (rollbackId: string) => Promise<void>;
+  onRollbackProgress: (listener: (progress: RestoreProgress) => void) => () => void;
+  consumePendingBackupFile: () => Promise<string | null>;
+  onOpenBackupFile: (listener: (filePath: string) => void) => () => void;
   deleteRollback: (rollbackId: string) => Promise<void>;
   enablePlayerDebugMode: () => Promise<{ enabledVersions: string[] }>;
   detectUpia: () => Promise<{ available: boolean; path?: string }>;
@@ -52,8 +57,24 @@ const maeApi: MaeApi = {
   loadBackup: (sourcePath) => ipcRenderer.invoke('mae:load-backup', sourcePath),
   buildRestorePlan: (loaded, request) => ipcRenderer.invoke('mae:build-restore-plan', { loaded, request }),
   executeRestore: (loaded, plan) => ipcRenderer.invoke('mae:execute-restore', { loaded, plan }),
+  onRestoreProgress: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, progress: RestoreProgress) => listener(progress);
+    ipcRenderer.on('mae:restore-progress', handler);
+    return () => ipcRenderer.removeListener('mae:restore-progress', handler);
+  },
   listRollbacks: () => ipcRenderer.invoke('mae:list-rollbacks'),
   rollbackRestore: (rollbackId) => ipcRenderer.invoke('mae:rollback-restore', rollbackId),
+  onRollbackProgress: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, progress: RestoreProgress) => listener(progress);
+    ipcRenderer.on('mae:rollback-progress', handler);
+    return () => ipcRenderer.removeListener('mae:rollback-progress', handler);
+  },
+  consumePendingBackupFile: () => ipcRenderer.invoke('mae:consume-pending-backup-file'),
+  onOpenBackupFile: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, filePath: string) => listener(filePath);
+    ipcRenderer.on('mae:open-backup-file', handler);
+    return () => ipcRenderer.removeListener('mae:open-backup-file', handler);
+  },
   deleteRollback: (rollbackId) => ipcRenderer.invoke('mae:delete-rollback', rollbackId),
   enablePlayerDebugMode: () => ipcRenderer.invoke('mae:enable-player-debug-mode'),
   detectUpia: () => ipcRenderer.invoke('mae:detect-upia'),

@@ -21,7 +21,34 @@ import {
   detectUpiaInstaller,
   enableCepPlayerDebugMode
 } from '../core/systemTools';
-import { AdobeAppId, BackupRequest, LoadedBackup, RestorePlan, RestoreRequest } from '../core/types';
+import {
+  AdobeAppId,
+  BackupRequest,
+  LoadedBackup,
+  RestorePlan,
+  RestoreRequest
+} from '../core/types';
+
+let mainWindow: BrowserWindow | null = null;
+let pendingBackupFile: string | null = null;
+
+function extractMaebackupArg(argv: string[]): string | null {
+  for (const arg of argv) {
+    if (arg.toLowerCase().endsWith('.maebackup') && fs.existsSync(arg)) {
+      return arg;
+    }
+  }
+  return null;
+}
+
+function dispatchOpenBackupFile(filePath: string): void {
+  pendingBackupFile = filePath;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
+    mainWindow.webContents.send('mae:open-backup-file', filePath);
+  }
+}
 
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -116,9 +143,11 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle(
     'mae:execute-restore',
-    (_event, args: { loaded: LoadedBackup; plan: RestorePlan }) => {
+    (event, args: { loaded: LoadedBackup; plan: RestorePlan }) => {
       const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
-      return executeRestore(args.loaded, args.plan, rollbacksDir);
+      return executeRestore(args.loaded, args.plan, rollbacksDir, (progress) => {
+        event.sender.send('mae:restore-progress', progress);
+      });
     }
   );
 
@@ -127,9 +156,17 @@ function registerIpcHandlers(): void {
     return listRollbacks(rollbacksDir);
   });
 
-  ipcMain.handle('mae:rollback-restore', (_event, rollbackId: string) => {
+  ipcMain.handle('mae:rollback-restore', (event, rollbackId: string) => {
     const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
-    rollbackRestore(rollbacksDir, rollbackId);
+    rollbackRestore(rollbacksDir, rollbackId, (progress) => {
+      event.sender.send('mae:rollback-progress', progress);
+    });
+  });
+
+  ipcMain.handle('mae:consume-pending-backup-file', () => {
+    const file = pendingBackupFile;
+    pendingBackupFile = null;
+    return file;
   });
 
   ipcMain.handle('mae:delete-rollback', (_event, rollbackId: string) => {
@@ -160,16 +197,44 @@ function registerIpcHandlers(): void {
   });
 }
 
-void app.whenReady().then(() => {
-  registerIpcHandlers();
-  createWindow();
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  const initialArgFile = extractMaebackupArg(process.argv);
+  if (initialArgFile) {
+    pendingBackupFile = initialArgFile;
+  }
+
+  app.on('second-instance', (_event, argv) => {
+    const file = extractMaebackupArg(argv);
+    if (file) {
+      dispatchOpenBackupFile(file);
+    } else if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
     }
   });
-});
+
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    if (filePath.toLowerCase().endsWith('.maebackup') && fs.existsSync(filePath)) {
+      dispatchOpenBackupFile(filePath);
+    }
+  });
+
+  void app.whenReady().then(() => {
+    registerIpcHandlers();
+    mainWindow = createWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        mainWindow = createWindow();
+      }
+    });
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

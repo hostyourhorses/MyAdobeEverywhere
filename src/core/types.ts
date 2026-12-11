@@ -191,6 +191,13 @@ export interface RestoreRequest {
   mode: 'merge' | 'overwrite';
 }
 
+export interface RestoreProgress {
+  phase: 'snapshot' | 'applying' | 'rollback' | 'done';
+  current: number;
+  total: number;
+  currentFile?: string;
+}
+
 export interface RestoreResult {
   appliedCount: number;
   skippedCount: number;

@@ -26,7 +26,10 @@ export async function checkRunningAdobeProcesses(
   if (platform === 'win32') {
     const targets = [
       { name: 'Adobe Premiere Pro', processName: 'Adobe Premiere Pro.exe' },
-      { name: 'Adobe Media Encoder', processName: 'Adobe Media Encoder.exe' }
+      { name: 'Adobe Media Encoder', processName: 'Adobe Media Encoder.exe' },
+      { name: 'Adobe After Effects', processName: 'AfterFX.exe' },
+      { name: 'Adobe Photoshop', processName: 'Photoshop.exe' },
+      { name: 'Adobe Illustrator', processName: 'Illustrator.exe' }
     ];
     try {
       const { stdout } = await runner('tasklist', ['/FO', 'CSV', '/NH']);
@@ -42,15 +45,18 @@ export async function checkRunningAdobeProcesses(
     return running;
   }
 
-  // macOS: pgrep -if
+  // macOS: pgrep -x evita falsos positivos por argumentos de linha de comando
   const macTargets = [
     { name: 'Adobe Premiere Pro', processName: 'Adobe Premiere Pro' },
-    { name: 'Adobe Media Encoder', processName: 'Adobe Media Encoder' }
+    { name: 'Adobe Media Encoder', processName: 'Adobe Media Encoder' },
+    { name: 'Adobe After Effects', processName: 'After Effects' },
+    { name: 'Adobe Photoshop', processName: 'Adobe Photoshop' },
+    { name: 'Adobe Illustrator', processName: 'Adobe Illustrator' }
   ];
 
   for (const t of macTargets) {
     try {
-      const { stdout } = await runner('pgrep', ['-if', t.processName]);
+      const { stdout } = await runner('pgrep', ['-x', t.processName]);
       if (stdout.trim().length > 0) {
         running.push(t);
       }

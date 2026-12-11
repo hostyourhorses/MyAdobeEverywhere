@@ -169,6 +169,7 @@ export const ptBR = {
     applyTitle: '4. Aplicar',
     apply: 'Aplicar restauração',
     applying: 'Aplicando…',
+    progressText: (current: number, total: number) => `Aplicando ${current} de ${total}`,
     needPreview: 'Veja a prévia das mudanças para continuar.',
     confirmTitle: 'Aplicar a restauração?',
     confirmBody:
@@ -194,6 +195,8 @@ export const ptBR = {
     entryDetail: (source: string, version: string, profile: string) =>
       `Veio de ${source}, aplicado em ${version} / ${profile}`,
     undo: 'Desfazer restauração',
+    undoing: 'Desfazendo…',
+    progressText: (current: number, total: number) => `Restaurando ${current} de ${total}`,
     undoAria: (date: string) => `Desfazer a restauração de ${date}`,
     delete: 'Excluir',
     deleteAria: (date: string) => `Excluir o ponto de restauração de ${date}`,

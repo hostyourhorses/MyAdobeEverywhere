@@ -7,6 +7,7 @@ import type {
   LoadedBackup,
   RestoreActionKind,
   RestorePlan,
+  RestoreProgress,
   RestoreResult
 } from '../../core/types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -26,7 +27,15 @@ const ACTION_ORDER: RestoreActionKind[] = [
   'inventory-only'
 ];
 
-export const RestorePage: React.FC = () => {
+interface RestorePageProps {
+  initialSourcePath?: string | null;
+  onConsumedInitialSource?: () => void;
+}
+
+export const RestorePage: React.FC<RestorePageProps> = ({
+  initialSourcePath,
+  onConsumedInitialSource
+}) => {
   const { t } = useI18n();
   const versionSelectId = useId();
   const customVersionId = useId();
@@ -53,6 +62,7 @@ export const RestorePage: React.FC = () => {
   const [result, setResult] = useState<RestoreResult | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [restoreProgress, setRestoreProgress] = useState<RestoreProgress | null>(null);
 
   const checkProcesses = async () => {
     const procs = await window.maeApi.checkRunningProcesses();
@@ -62,6 +72,7 @@ export const RestorePage: React.FC = () => {
   useEffect(() => {
     void checkProcesses();
     void window.maeApi.detectUpia().then((res) => setUpiaAvailable(res.available));
+    return window.maeApi.onRestoreProgress(setRestoreProgress);
   }, []);
 
   const targetVersion =
@@ -71,14 +82,11 @@ export const RestorePage: React.FC = () => {
 
   const activeInst = installations.find((i) => i.version === selectedVersionOpt);
 
-  const handleSelectSource = async (kind: 'file' | 'folder') => {
+  const loadBackupFromPath = async (sourcePath: string) => {
     setLoadError(null);
     setApplyError(null);
     setResult(null);
     setPlan(null);
-    const sourcePath = await window.maeApi.selectBackupSource(kind);
-    if (!sourcePath) return;
-
     setBusy(true);
     try {
       const data = await window.maeApi.loadBackup(sourcePath);
@@ -119,6 +127,19 @@ export const RestorePage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (initialSourcePath) {
+      void loadBackupFromPath(initialSourcePath);
+      onConsumedInitialSource?.();
+    }
+  }, [initialSourcePath]);
+
+  const handleSelectSource = async (kind: 'file' | 'folder') => {
+    const sourcePath = await window.maeApi.selectBackupSource(kind);
+    if (!sourcePath) return;
+    await loadBackupFromPath(sourcePath);
+  };
+
   const handleGenerateDryRun = async () => {
     if (!loaded || !targetVersion || !targetProfileName) return;
     setApplyError(null);
@@ -138,6 +159,7 @@ export const RestorePage: React.FC = () => {
     if (!loaded || !plan || runningProcesses.length > 0) return;
     setBusy(true);
     setApplyError(null);
+    setRestoreProgress(null);
     try {
       const res = await window.maeApi.executeRestore(loaded, plan);
       if (enableDebugMode) {
@@ -148,6 +170,7 @@ export const RestorePage: React.FC = () => {
       setApplyError(err);
     } finally {
       setBusy(false);
+      setRestoreProgress(null);
     }
   };
 
@@ -544,6 +567,31 @@ export const RestorePage: React.FC = () => {
               <p className="text-xs text-spectrum-text-muted">{t.restore.needPreview}</p>
             ) : null}
           </div>
+
+          {busy && restoreProgress && restoreProgress.total > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs text-spectrum-text-secondary">
+                <span>{t.restore.progressText(restoreProgress.current, restoreProgress.total)}</span>
+                <span className="tabular-nums">
+                  {Math.round((restoreProgress.current / restoreProgress.total) * 100)}%
+                </span>
+              </div>
+              <div
+                role="progressbar"
+                aria-valuenow={restoreProgress.current}
+                aria-valuemin={0}
+                aria-valuemax={restoreProgress.total}
+                className="h-2 w-full overflow-hidden rounded-full bg-spectrum-canvas"
+              >
+                <div
+                  className="h-full bg-spectrum-accent transition-all"
+                  style={{
+                    width: `${Math.round((restoreProgress.current / restoreProgress.total) * 100)}%`
+                  }}
+                />
+              </div>
+            </div>
+          )}
 
           {applyError !== null && (
             <ErrorMessage title={t.restore.applyErrorTitle} error={applyError} />
