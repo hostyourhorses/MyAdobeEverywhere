@@ -4,6 +4,8 @@ import { XMLParser } from 'fast-xml-parser';
 import { getAdobeAppAdapter } from './appRegistry';
 import './apps/premiereAdapter';
 import './apps/afterEffectsAdapter';
+import './apps/photoshopAdapter';
+import './apps/illustratorAdapter';
 import {
   AdobeAppAdapter,
   AdobeAppId,

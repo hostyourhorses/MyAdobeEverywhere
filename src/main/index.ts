@@ -4,6 +4,8 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { listAdobeApps } from '../core/appRegistry';
 import '../core/apps/premiereAdapter';
 import '../core/apps/afterEffectsAdapter';
+import '../core/apps/photoshopAdapter';
+import '../core/apps/illustratorAdapter';
 import { runBackup } from '../core/backupEngine';
 import {
   buildRestorePlan,
