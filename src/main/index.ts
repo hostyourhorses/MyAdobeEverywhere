@@ -4,6 +4,7 @@ import { listAdobeApps } from '../core/appRegistry';
 import '../core/apps/premiereAdapter';
 import { runBackup } from '../core/backupEngine';
 import { createDefaultOsContext, scanAdobeApp, scanManualProfileFolder } from '../core/scanner';
+import { checkRunningAdobeProcesses } from '../core/systemTools';
 import { AdobeAppId, BackupRequest } from '../core/types';
 
 function createWindow(): BrowserWindow {
@@ -69,6 +70,10 @@ function registerIpcHandlers(): void {
     return runBackup(request, (progress) => {
       event.sender.send('mae:backup-progress', progress);
     });
+  });
+
+  ipcMain.handle('mae:check-running-processes', async () => {
+    return checkRunningAdobeProcesses();
   });
 
   ipcMain.handle('mae:open-path', async (_event, targetPath: string) => {
