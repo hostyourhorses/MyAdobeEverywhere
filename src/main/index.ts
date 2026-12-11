@@ -2,8 +2,9 @@ import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { listAdobeApps } from '../core/appRegistry';
 import '../core/apps/premiereAdapter';
+import { runBackup } from '../core/backupEngine';
 import { createDefaultOsContext, scanAdobeApp, scanManualProfileFolder } from '../core/scanner';
-import { AdobeAppId } from '../core/types';
+import { AdobeAppId, BackupRequest } from '../core/types';
 
 function createWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -51,6 +52,23 @@ function registerIpcHandlers(): void {
       return null;
     }
     return scanManualProfileFolder(args.appId, result.filePaths[0], createDefaultOsContext());
+  });
+
+  ipcMain.handle('mae:select-backup-destination', async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openDirectory', 'createDirectory'],
+      title: 'Escolher pasta de destino do backup'
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return null;
+    }
+    return result.filePaths[0];
+  });
+
+  ipcMain.handle('mae:run-backup', async (event, request: BackupRequest) => {
+    return runBackup(request, (progress) => {
+      event.sender.send('mae:backup-progress', progress);
+    });
   });
 
   ipcMain.handle('mae:open-path', async (_event, targetPath: string) => {
