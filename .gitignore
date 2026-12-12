@@ -10,7 +10,9 @@
 node_modules/
 out/
 dist/
-build/
+!build/
+build/*
+!build/icon.*
 .cache/
 *.log
 
