@@ -1,6 +1,6 @@
 <div align="center">
-  <img src=".github/assets/icon.png" alt="MyAdobeEverywhere (MAe) Icon" width="96" />
-  <h1>MyAdobeEverywhere (MAe)</h1>
+  <img src=".github/assets/icon.png" alt="My Adobe Everywhere" width="96" />
+  <h1>My Adobe Everywhere</h1>
   <p>
     <strong>Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.</strong><br />
     <sub>Take your Adobe setup anywhere — locally, safely, and across Windows &amp; macOS.</sub>
@@ -11,7 +11,7 @@
 </div>
 
 <p align="center">
-  <img src=".github/assets/home-preview-pt.jpg" alt="MyAdobeEverywhere (MAe) — Tela Inicial (PT-BR)" width="820" />
+  <img src=".github/assets/home-preview-pt.jpg" alt="My Adobe Everywhere — Tela Inicial (PT-BR)" width="820" />
 </p>
 
 ---
@@ -20,7 +20,7 @@
 
 Trocar de computador, alternar entre um MacBook e um PC Windows ou formatar a máquina não deveria significar perder horas reconfigurando atalhos, workspaces e presets do zero.
 
-O **MyAdobeEverywhere (MAe)** reúne todas as suas personalizações da suíte Adobe em um backup portátil sob o seu controle — sem enviar nada para a internet, sem login e com travas de segurança antes de alterar qualquer arquivo.
+O **My Adobe Everywhere** reúne todas as suas personalizações da suíte Adobe em um backup portátil sob o seu controle — sem enviar nada para a internet, sem login e com travas de segurança antes de alterar qualquer arquivo.
 
 ### Apps Compatíveis
 
@@ -69,12 +69,12 @@ Desenvolvido com Electron, React, TypeScript, Tailwind CSS, `electron-vite`, Vit
 ## English
 
 <p align="center">
-  <img src=".github/assets/home-preview-en.jpg" alt="MyAdobeEverywhere (MAe) — Home Screen (EN-US)" width="820" />
+  <img src=".github/assets/home-preview-en.jpg" alt="My Adobe Everywhere — Home Screen (EN-US)" width="820" />
 </p>
 
 Setting up a new workstation, switching between a MacBook and a Windows desktop, or formatting your machine shouldn't mean spending hours rebuilding your shortcuts, workspaces, and presets from scratch.
 
-**MyAdobeEverywhere (MAe)** puts all your Adobe Creative Cloud customizations into a portable backup you own — with zero cloud uploads, zero accounts, and built-in safety nets before anything touches your system.
+**My Adobe Everywhere** puts all your Adobe Creative Cloud customizations into a portable backup you own — with zero cloud uploads, zero accounts, and built-in safety nets before anything touches your system.
 
 ### Works With
 
