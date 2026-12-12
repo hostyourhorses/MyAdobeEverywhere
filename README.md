@@ -1,63 +1,13 @@
 # MyAdobeEverywhere (MAe)
 
-**Take your Adobe setup anywhere — locally, safely, and across Windows & macOS.**  
-**Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.**
+**Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.**  
+**Take your Adobe setup anywhere — locally, safely, and across Windows & macOS.**
 
-[English](#english) · [Português (PT-BR)](#português-pt-br)
+[Português (PT-BR)](#português-pt-br) · [English](#english)
 
 <p align="center">
-  <img src=".github/assets/home-preview.jpg" alt="MyAdobeEverywhere (MAe) — Home Screen" width="820" />
+  <img src=".github/assets/home-preview-pt.jpg" alt="MyAdobeEverywhere (MAe) — Tela Inicial (PT-BR)" width="820" />
 </p>
-
----
-
-## English
-
-Setting up a new workstation, switching between a MacBook and a Windows desktop, or formatting your machine shouldn't mean spending hours rebuilding your shortcuts, workspaces, and presets from scratch.
-
-**MyAdobeEverywhere (MAe)** puts all your Adobe Creative Cloud customizations into a portable backup you own — with zero cloud uploads, zero accounts, and built-in safety nets before anything touches your system.
-
-### Works With
-
-| App | What you can take with you |
-| --- | --- |
-| **Adobe Premiere Pro** (v24.x, v25.x, v26.x+) | Keyboard shortcuts (`.kys`), workspaces, presets, Label Colors & Names, scripts, CEP extensions |
-| **Adobe After Effects** (v24.x+) | Workspaces (`ModifiedWorkspaces`), shortcuts (`aeks`), User Presets (`.ffx`), `ScriptUI Panels`, prefs |
-| **Adobe Photoshop** | Workspaces, shortcuts, presets, actions/scripts, and preferences |
-| **Adobe Illustrator** | Workspaces, shortcuts, presets, scripts, and preferences |
-
-### What Makes It Easy & Safe
-
-- **Pick Only What You Need:** Automatic scan finds your installed Adobe versions and profiles (`Profile-*` or `Default`), skips OS junk files, and gives you a clear checklist so you never copy clutter.
-- **One File or Open Folder:** Save everything into a single `.maebackup` file (double-click to open!) or an open folder — complete with SHA-256 integrity checks and a human-readable `REPORT.md`. Want to back up every Adobe app at once? Use **Batch Export**.
-- **Seamless Windows ↔ macOS Migration:**
-  - Automatically converts Premiere Pro `.kys` shortcuts between `Ctrl` and `Cmd`, validates XML, and warns you about macOS system conflicts (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`), while keeping your originals safe in `_original/`.
-  - Transfers Premiere Pro Label Colors and Label Names cleanly without overwriting machine-specific settings.
-- **Preview Before You Apply (Dry-Run):** See every file that will be added or updated before confirming. Choose **Merge** to keep existing items or **Replace** for a clean slate.
-- **1-Click Undo (Rollback):** Every restore automatically saves a local snapshot first. Changed your mind? Roll back in one click, with automatic cleanup for older snapshots.
-- **Won't Break Open Apps:** `ProcessGuard` checks if Premiere Pro, Media Encoder, After Effects, Photoshop, or Illustrator are running before restoring.
-- **Plugin & Extension Friendly:** Detects native binaries inside CEP extensions, lets you toggle `PlayerDebugMode` (`CSXS.11` / `CSXS.12`), and exports a `.md` checklist for native/UXP plugins (UPIA).
-- **Your Language, Your Machine:** Switch between `EN-US` and `PT-BR` anytime. Nothing ever leaves your computer.
-
-### How It Works
-
-1. **Save** — Choose what to back up and export to a `.maebackup` file or folder.
-2. **Move** — Copy it via USB drive, local network, or your preferred cloud folder to the other computer.
-3. **Restore** — Preview the changes, confirm, and get back to work (with 1-click Rollback if needed).
-
-### Development
-
-Requires **Node.js 22+**.
-
-```bash
-npm install
-npm run dev        # Start Electron + Vite in dev mode
-npm run typecheck  # Run TypeScript type checking
-npm test           # Run Vitest unit tests
-npm run build      # Build main, preload, and renderer bundles
-```
-
-Built with Electron, React, TypeScript, Tailwind CSS, `electron-vite`, Vitest, and `electron-builder` (`.dmg` universal on macOS, NSIS & Portable `.exe` on Windows).
 
 ---
 
@@ -108,3 +58,57 @@ npm run build      # Gera os bundles de main, preload e renderer
 ```
 
 Desenvolvido com Electron, React, TypeScript, Tailwind CSS, `electron-vite`, Vitest e `electron-builder` (`.dmg` universal no macOS, `.exe` NSIS e Portable no Windows).
+
+---
+
+## English
+
+<p align="center">
+  <img src=".github/assets/home-preview-en.jpg" alt="MyAdobeEverywhere (MAe) — Home Screen (EN-US)" width="820" />
+</p>
+
+Setting up a new workstation, switching between a MacBook and a Windows desktop, or formatting your machine shouldn't mean spending hours rebuilding your shortcuts, workspaces, and presets from scratch.
+
+**MyAdobeEverywhere (MAe)** puts all your Adobe Creative Cloud customizations into a portable backup you own — with zero cloud uploads, zero accounts, and built-in safety nets before anything touches your system.
+
+### Works With
+
+| App | What you can take with you |
+| --- | --- |
+| **Adobe Premiere Pro** (v24.x, v25.x, v26.x+) | Keyboard shortcuts (`.kys`), workspaces, presets, Label Colors & Names, scripts, CEP extensions |
+| **Adobe After Effects** (v24.x+) | Workspaces (`ModifiedWorkspaces`), shortcuts (`aeks`), User Presets (`.ffx`), `ScriptUI Panels`, prefs |
+| **Adobe Photoshop** | Workspaces, shortcuts, presets, actions/scripts, and preferences |
+| **Adobe Illustrator** | Workspaces, shortcuts, presets, scripts, and preferences |
+
+### What Makes It Easy & Safe
+
+- **Pick Only What You Need:** Automatic scan finds your installed Adobe versions and profiles (`Profile-*` or `Default`), skips OS junk files, and gives you a clear checklist so you never copy clutter.
+- **One File or Open Folder:** Save everything into a single `.maebackup` file (double-click to open!) or an open folder — complete with SHA-256 integrity checks and a human-readable `REPORT.md`. Want to back up every Adobe app at once? Use **Batch Export**.
+- **Seamless Windows ↔ macOS Migration:**
+  - Automatically converts Premiere Pro `.kys` shortcuts between `Ctrl` and `Cmd`, validates XML, and warns you about macOS system conflicts (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`), while keeping your originals safe in `_original/`.
+  - Transfers Premiere Pro Label Colors and Label Names cleanly without overwriting machine-specific settings.
+- **Preview Before You Apply (Dry-Run):** See every file that will be added or updated before confirming. Choose **Merge** to keep existing items or **Replace** for a clean slate.
+- **1-Click Undo (Rollback):** Every restore automatically saves a local snapshot first. Changed your mind? Roll back in one click, with automatic cleanup for older snapshots.
+- **Won't Break Open Apps:** `ProcessGuard` checks if Premiere Pro, Media Encoder, After Effects, Photoshop, or Illustrator are running before restoring.
+- **Plugin & Extension Friendly:** Detects native binaries inside CEP extensions, offers a `PlayerDebugMode` (`CSXS.11` / `CSXS.12`) toggle, and exports a `.md` checklist for native/UXP plugins (UPIA).
+- **Your Language, Your Machine:** Switch between `PT-BR` and `EN-US` anytime. Nothing ever leaves your computer.
+
+### How It Works
+
+1. **Save** — Choose what to back up and export to a `.maebackup` file or folder.
+2. **Move** — Copy it via USB drive, local network, or your preferred cloud folder to the other computer.
+3. **Restore** — Preview the changes, confirm, and get back to work (with 1-click Rollback if needed).
+
+### Development
+
+Requires **Node.js 22+**.
+
+```bash
+npm install
+npm run dev        # Start Electron + Vite in dev mode
+npm run typecheck  # Run TypeScript type checking
+npm test           # Run Vitest unit tests
+npm run build      # Build main, preload, and renderer bundles
+```
+
+Built with Electron, React, TypeScript, Tailwind CSS, `electron-vite`, Vitest, and `electron-builder` (`.dmg` universal on macOS, NSIS & Portable `.exe` on Windows).
