@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runBackup } from '../src/core/backupEngine';
+import { runBackup, runBatchBackup } from '../src/core/backupEngine';
 import { scanAdobeApp } from '../src/core/scanner';
 import { BackupManifest, OsContext } from '../src/core/types';
 
@@ -88,5 +88,31 @@ describe('backupEngine', () => {
     expect(phases).toContain('hashing');
     expect(phases).toContain('writing');
     expect(phases).toContain('done');
+  });
+
+  it('exporta backup em lote para multiplos apps Adobe', async () => {
+    const home = makeTempDir();
+    const dest = makeTempDir();
+    const ctx = createFakePremiereEnv(home);
+
+    const psDir = path.join(home, 'Library', 'Preferences', 'Adobe Photoshop 2025 Settings');
+    fs.mkdirSync(path.join(psDir, 'Presets'), { recursive: true });
+    fs.writeFileSync(path.join(psDir, 'Presets', 'Brush.abr'), 'brush');
+
+    const prSummary = scanAdobeApp('premiere', ctx);
+    const psSummary = scanAdobeApp('photoshop', ctx);
+
+    const batch = await runBatchBackup({
+      destinationDir: dest,
+      format: 'folder',
+      requests: [
+        { summary: prSummary, selectedCategories: ['workspaces'], format: 'folder', destinationDir: dest },
+        { summary: psSummary, selectedCategories: ['effect-presets'], format: 'folder', destinationDir: dest }
+      ]
+    });
+
+    expect(fs.existsSync(batch.batchDir)).toBe(true);
+    expect(batch.results).toHaveLength(2);
+    expect(batch.totalFiles).toBe(2);
   });
 });

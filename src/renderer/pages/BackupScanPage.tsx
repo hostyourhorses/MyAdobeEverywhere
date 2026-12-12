@@ -13,7 +13,9 @@ import {
   AdobeAppInfo,
   BackupFormat,
   BackupProgress,
+  BackupRequest,
   BackupResult,
+  BatchBackupResult,
   CategoryId,
   ScanSummary
 } from '../../core/types';
@@ -36,6 +38,7 @@ export const BackupScanPage: React.FC = () => {
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState<BackupProgress | null>(null);
   const [backupResult, setBackupResult] = useState<BackupResult | null>(null);
+  const [batchResult, setBatchResult] = useState<BatchBackupResult | null>(null);
   const [exportError, setExportError] = useState<unknown>(null);
 
   const applySummary = (data: ScanSummary) => {
@@ -74,6 +77,7 @@ export const BackupScanPage: React.FC = () => {
 
     setExporting(true);
     setBackupResult(null);
+    setBatchResult(null);
     setProgress({ phase: 'collecting', current: 0, total: selectedCategories.size });
     try {
       const result = await window.maeApi.runBackup({
@@ -83,6 +87,46 @@ export const BackupScanPage: React.FC = () => {
         destinationDir
       });
       setBackupResult(result);
+    } catch (err) {
+      setExportError(err);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleBatchExport = async () => {
+    setExportError(null);
+    const destinationDir = await window.maeApi.selectBackupDestination();
+    if (!destinationDir) return;
+
+    setExporting(true);
+    setBackupResult(null);
+    setBatchResult(null);
+    setProgress({ phase: 'collecting', current: 0, total: apps.length });
+    try {
+      const requests: BackupRequest[] = [];
+      for (const appInfo of apps.filter((a) => a.available)) {
+        const appScan = await window.maeApi.scanApp(appInfo.id);
+        if (appScan.installations.length === 0) continue;
+        const cats = appScan.categories
+          .filter((c) => c.selectedByDefault && c.compatibility !== 'inventory-only')
+          .map((c) => c.categoryId);
+        if (cats.length === 0) continue;
+        requests.push({
+          summary: appScan,
+          selectedCategories: cats,
+          format: backupFormat,
+          destinationDir
+        });
+      }
+      if (requests.length > 0) {
+        const res = await window.maeApi.runBatchBackup({
+          requests,
+          destinationDir,
+          format: backupFormat
+        });
+        setBatchResult(res);
+      }
     } catch (err) {
       setExportError(err);
     } finally {
@@ -394,14 +438,24 @@ export const BackupScanPage: React.FC = () => {
                       {t.common.files(totals.files)} ({formatBytes(totals.bytes)})
                     </strong>
                   </div>
-                  <button
-                    type="button"
-                    disabled={exporting || selectedCategories.size === 0}
-                    onClick={() => void handleExportBackup()}
-                    className="rounded-md bg-spectrum-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-spectrum-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {exporting ? t.backup.exporting : t.backup.export}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={exporting}
+                      onClick={() => void handleBatchExport()}
+                      className="rounded-md border border-spectrum-border px-4 py-2.5 text-sm font-medium text-spectrum-text-primary transition-colors hover:border-spectrum-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {t.backup.exportAll}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exporting || selectedCategories.size === 0}
+                      onClick={() => void handleExportBackup()}
+                      className="rounded-md bg-spectrum-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-spectrum-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {exporting ? t.backup.exporting : t.backup.export}
+                    </button>
+                  </div>
                   {selectedCategories.size === 0 && (
                     <p className="text-xs text-spectrum-text-muted">{t.backup.needItem}</p>
                   )}
@@ -440,6 +494,40 @@ export const BackupScanPage: React.FC = () => {
 
               {exportError !== null && (
                 <ErrorMessage title={t.backup.errorTitle} error={exportError} />
+              )}
+
+              {batchResult && (
+                <div
+                  role="status"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-spectrum-ok/40 bg-spectrum-ok-bg p-3 text-xs"
+                >
+                  <div className="flex items-start gap-2.5 text-spectrum-text-primary">
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="mt-0.5 size-4 shrink-0 text-spectrum-ok-text"
+                    />
+                    <div>
+                      <p className="font-semibold">{t.backup.batchSuccessTitle}</p>
+                      <p className="tabular-nums text-spectrum-text-secondary">
+                        {t.backup.batchSuccessBody(
+                          batchResult.results.length,
+                          batchResult.totalFiles,
+                          formatBytes(batchResult.totalBytes)
+                        )}
+                      </p>
+                      <p className="mt-0.5 font-mono text-spectrum-text-muted">
+                        {batchResult.batchDir}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void window.maeApi.openPath(batchResult.batchDir)}
+                    className="rounded border border-spectrum-ok/50 px-3 py-1.5 font-medium text-spectrum-text-primary hover:bg-spectrum-ok/20"
+                  >
+                    {t.common.openDestination}
+                  </button>
+                </div>
               )}
 
               {backupResult && (

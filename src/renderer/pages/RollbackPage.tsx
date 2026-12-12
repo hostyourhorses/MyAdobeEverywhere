@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { History, RotateCcw, Trash2 } from 'lucide-react';
 import type { RunningAdobeProcess } from '../../core/systemTools';
 import type { RestoreProgress, RollbackRecord } from '../../core/types';
@@ -17,8 +17,11 @@ type PendingAction = { kind: 'undo' | 'delete'; record: RollbackRecord };
 
 export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
   const { t, lang } = useI18n();
+  const retentionSelectId = useId();
   const [records, setRecords] = useState<RollbackRecord[]>([]);
   const [runningProcesses, setRunningProcesses] = useState<RunningAdobeProcess[]>([]);
+  const [totalBytes, setTotalBytes] = useState(0);
+  const [maxRollbacks, setMaxRollbacks] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<unknown>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
@@ -26,12 +29,23 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
   const [rollbackProgress, setRollbackProgress] = useState<RestoreProgress | null>(null);
 
   const load = async () => {
-    const [list, procs] = await Promise.all([
+    const [list, procs, meta] = await Promise.all([
       window.maeApi.listRollbacks(),
-      window.maeApi.checkRunningProcesses()
+      window.maeApi.checkRunningProcesses(),
+      window.maeApi.getRollbacksMeta()
     ]);
     setRecords(list);
     setRunningProcesses(procs);
+    setTotalBytes(meta.totalBytes);
+    setMaxRollbacks(meta.maxRollbacks);
+  };
+
+  const handleRetentionChange = async (value: number) => {
+    const meta = await window.maeApi.setRollbackRetention(value);
+    setMaxRollbacks(meta.maxRollbacks);
+    setTotalBytes(meta.totalBytes);
+    const list = await window.maeApi.listRollbacks();
+    setRecords(list);
   };
 
   useEffect(() => {
@@ -70,12 +84,35 @@ export const RollbackPage: React.FC<RollbackPageProps> = ({ onNavigate }) => {
       <OpenAppsBanner processes={runningProcesses} onRecheck={() => void load()} />
 
       <section className="space-y-4 rounded-lg border border-spectrum-border bg-spectrum-surface p-5">
-        <div className="space-y-1">
-          <h1 className="flex items-center gap-2 text-balance text-base font-semibold text-spectrum-text-primary">
-            <History aria-hidden="true" className="size-5 text-spectrum-accent-text" />
-            <span>{t.history.title}</span>
-          </h1>
-          <p className="text-pretty text-sm text-spectrum-text-secondary">{t.history.intro}</p>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="flex items-center gap-2 text-balance text-base font-semibold text-spectrum-text-primary">
+              <History aria-hidden="true" className="size-5 text-spectrum-accent-text" />
+              <span>{t.history.title}</span>
+            </h1>
+            <p className="text-pretty text-sm text-spectrum-text-secondary">{t.history.intro}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="tabular-nums text-spectrum-text-secondary">
+              {t.history.storageLabel(formatBytes(totalBytes))}
+            </span>
+            <div className="flex items-center gap-2">
+              <label htmlFor={retentionSelectId} className="text-spectrum-text-secondary">
+                {t.history.retentionLabel}
+              </label>
+              <select
+                id={retentionSelectId}
+                value={maxRollbacks}
+                onChange={(e) => void handleRetentionChange(Number(e.target.value))}
+                className="rounded-md border border-spectrum-border bg-spectrum-canvas px-2.5 py-1.5 text-xs text-spectrum-text-primary"
+              >
+                <option value={0}>{t.history.retentionUnlimited}</option>
+                <option value={5}>{t.history.retentionCount(5)}</option>
+                <option value={10}>{t.history.retentionCount(10)}</option>
+                <option value={20}>{t.history.retentionCount(20)}</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         {busy && rollbackProgress && rollbackProgress.total > 0 && (

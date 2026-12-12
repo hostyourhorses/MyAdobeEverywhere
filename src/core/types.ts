@@ -156,6 +156,19 @@ export interface BackupResult {
   totalBytes: number;
 }
 
+export interface BatchBackupRequest {
+  requests: BackupRequest[];
+  destinationDir: string;
+  format: BackupFormat;
+}
+
+export interface BatchBackupResult {
+  batchDir: string;
+  results: Array<{ appId: AdobeAppId; result: BackupResult }>;
+  totalFiles: number;
+  totalBytes: number;
+}
+
 export interface LoadedBackup {
   format: BackupFormat;
   sourcePath: string;

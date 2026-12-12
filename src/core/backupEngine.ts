@@ -14,6 +14,8 @@ import {
   BackupProgress,
   BackupRequest,
   BackupResult,
+  BatchBackupRequest,
+  BatchBackupResult,
   CategoryScanResult,
   CepExtensionInfo,
   NativeInventoryItem
@@ -300,6 +302,50 @@ export async function runBackup(
     manifestPath: 'manifest.json',
     reportPath: 'REPORT.md',
     totalFiles: hashedEntries.length,
+    totalBytes
+  };
+}
+
+export async function runBatchBackup(
+  batch: BatchBackupRequest,
+  onProgress?: (progress: BackupProgress) => void
+): Promise<BatchBackupResult> {
+  const batchDir = path.join(batch.destinationDir, `MAe-Batch-${makeTimestampTag()}`);
+  fs.mkdirSync(batchDir, { recursive: true });
+
+  const results: BatchBackupResult['results'] = [];
+  let totalFiles = 0;
+  let totalBytes = 0;
+
+  for (let i = 0; i < batch.requests.length; i++) {
+    const req = batch.requests[i];
+    onProgress?.({
+      phase: 'collecting',
+      current: i + 1,
+      total: batch.requests.length,
+      currentFile: req.summary.appId
+    });
+
+    const result = await runBackup({
+      ...req,
+      format: batch.format,
+      destinationDir: batchDir
+    });
+    results.push({ appId: req.summary.appId, result });
+    totalFiles += result.totalFiles;
+    totalBytes += result.totalBytes;
+  }
+
+  onProgress?.({
+    phase: 'done',
+    current: batch.requests.length,
+    total: batch.requests.length
+  });
+
+  return {
+    batchDir,
+    results,
+    totalFiles,
     totalBytes
   };
 }

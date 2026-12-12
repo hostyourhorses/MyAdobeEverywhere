@@ -116,7 +116,11 @@ export const ptBR = {
     formatArchive: 'Arquivo único (.maebackup)',
     formatArchiveHint: 'Um só arquivo, ideal para levar em pendrive.',
     export: 'Exportar backup',
+    exportAll: 'Exportar todos os apps',
     exporting: 'Exportando…',
+    batchSuccessTitle: 'Backup em lote pronto!',
+    batchSuccessBody: (appsCount: number, files: number, size: string) =>
+      `${appsCount} app(s) exportados (${files} arquivos, ${size}).`,
     needItem: 'Marque ao menos um item para exportar.',
     progressAria: 'Progresso do backup',
     phaseCollecting: 'Coletando arquivos…',
@@ -209,6 +213,10 @@ export const ptBR = {
     emptyTitle: 'Nenhum ponto de restauração ainda',
     emptyBody: 'Eles aparecem aqui depois de cada restauração.',
     emptyCta: 'Restaurar um backup',
+    storageLabel: (size: string) => `Espaço ocupado: ${size}`,
+    retentionLabel: 'Manter automaticamente',
+    retentionUnlimited: 'Todos (sem limite)',
+    retentionCount: (n: number) => `Últimos ${n} pontos`,
     errorTitle: 'Não foi possível concluir a ação'
   },
   errors: {
