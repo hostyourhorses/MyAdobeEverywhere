@@ -1,0 +1,52 @@
+====================================================================
+My Adobe Everywhere — How to Run on macOS / Como Rodar no macOS
+====================================================================
+
+[EN-US] Why does macOS show a warning?
+--------------------------------------
+This app is open-source and free, and is currently distributed without
+a paid Apple Developer ID certificate. Because of that, macOS Gatekeeper
+may warn that the app "cannot be opened because the developer cannot
+be verified" or "is damaged and can't be opened".
+
+Option 1 — System Settings (Recommended)
+1. Open the .dmg file and drag MyAdobeEverywhere to Applications.
+2. Try opening MyAdobeEverywhere once (or Right-Click -> Open).
+3. If blocked, go to:
+   System Settings -> Privacy & Security
+4. Scroll down to the Security section and click "Open Anyway"
+   next to MyAdobeEverywhere.
+
+Option 2 — Terminal (if Gatekeeper says the app is "damaged")
+1. Make sure MyAdobeEverywhere.app is inside /Applications.
+2. Open Terminal and run:
+   xattr -cr "/Applications/MyAdobeEverywhere.app"
+3. Open MyAdobeEverywhere normally.
+
+Source code: https://github.com/hostyourhorses/MyAdobeEverywhere
+
+
+====================================================================
+
+[PT-BR] Por que o macOS mostra um aviso?
+----------------------------------------
+Este aplicativo é gratuito e de código aberto, e atualmente é
+distribuído sem um certificado pago da Apple Developer. Por isso, o
+Gatekeeper do macOS pode avisar que o app "não pode ser aberto porque
+o desenvolvedor não pôde ser verificado" ou "está danificado".
+
+Opção 1 — Ajustes do Sistema (Recomendado)
+1. Abra o arquivo .dmg e arraste o MyAdobeEverywhere para Aplicativos.
+2. Tente abrir o MyAdobeEverywhere uma vez (ou Clique Direito -> Abrir).
+3. Se for bloqueado, abra:
+   Ajustes do Sistema -> Privacidade e Segurança
+4. Role até a seção Segurança e clique em "Abrir Mesmo Assim" ao lado
+   de MyAdobeEverywhere.
+
+Opção 2 — Terminal (se o Gatekeeper disser que está "danificado")
+1. Certifique-se de que o MyAdobeEverywhere.app está em /Applications.
+2. Abra o Terminal e execute:
+   xattr -cr "/Applications/MyAdobeEverywhere.app"
+3. Abra o MyAdobeEverywhere normalmente.
+
+Código-fonte: https://github.com/hostyourhorses/MyAdobeEverywhere
