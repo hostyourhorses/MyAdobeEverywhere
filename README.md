@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="build/icon.png" alt="MyAdobeEverywhere (MAe) Icon" width="96" />
+  <img src=".github/assets/icon.png" alt="MyAdobeEverywhere (MAe) Icon" width="96" />
   <h1>MyAdobeEverywhere (MAe)</h1>
   <p>
     <strong>Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.</strong><br />
