@@ -452,3 +452,18 @@ export function deleteRollback(rollbacksRootDir: string, rollbackId: string): vo
     fs.rmSync(snapshotDir, { recursive: true, force: true });
   }
 }
+
+export function getRollbacksTotalBytes(rollbacksRootDir: string): number {
+  return listRollbacks(rollbacksRootDir).reduce((acc, rec) => acc + (rec.totalBytes || 0), 0);
+}
+
+export function pruneOldRollbacks(rollbacksRootDir: string, maxKeep: number): number {
+  if (maxKeep <= 0) return 0;
+  const records = listRollbacks(rollbacksRootDir);
+  if (records.length <= maxKeep) return 0;
+  const toDelete = records.slice(maxKeep);
+  for (const rec of toDelete) {
+    deleteRollback(rollbacksRootDir, rec.id);
+  }
+  return toDelete.length;
+}

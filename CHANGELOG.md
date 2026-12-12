@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0] - 2026-12-11
+### FEAT-010: Backup em Lote e Retenção de Rollbacks
+- `backupEngine.ts`: função `runBatchBackup` para exportar todos os apps Adobe detectados em uma única operação.
+- `restoreEngine.ts`: `getRollbacksTotalBytes` e `pruneOldRollbacks` para controle automático do histórico de snapshots.
+- `BackupScanPage.tsx` & `RollbackPage.tsx`: botão "Exportar todos os apps", indicador de espaço ocupado e seletor de retenção automática.
+
 ## [0.9.0] - 2026-12-11
 ### FEAT-009: Robustez Multi-App, Associação .maebackup e Progresso
 - `systemTools.ts`: `ProcessGuard` ampliado para detectar Premiere Pro, Media Encoder, After Effects, Photoshop e Illustrator, com `pgrep -x` no macOS.

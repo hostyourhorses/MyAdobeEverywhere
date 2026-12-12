@@ -6,8 +6,10 @@ import { runBackup } from '../src/core/backupEngine';
 import {
   buildRestorePlan,
   executeRestore,
+  getRollbacksTotalBytes,
   listRollbacks,
   loadAndValidateBackup,
+  pruneOldRollbacks,
   rollbackRestore
 } from '../src/core/restoreEngine';
 import { scanAdobeApp } from '../src/core/scanner';
@@ -181,5 +183,36 @@ describe('restoreEngine', () => {
       rollbackEvents.push(`${p.phase}:${p.current}/${p.total}`);
     });
     expect(rollbackEvents).toEqual(['rollback:1/1', 'done:1/1']);
+  });
+
+  it('calcula tamanho total e remove snapshots excedentes em pruneOldRollbacks', () => {
+    const rollbacksDir = makeTempDir();
+    const makeSnap = (id: string, createdAt: string, totalBytes: number) => {
+      const dir = path.join(rollbacksDir, id);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, 'rollback.json'),
+        JSON.stringify({
+          id,
+          createdAt,
+          sourceSummary: 'darwin • 25.0 • Profile-Lucas',
+          targetVersion: '25.0',
+          targetProfile: 'Profile-Lucas',
+          backedUpFiles: [],
+          createdFiles: [],
+          totalBytes
+        })
+      );
+    };
+
+    makeSnap('snap-1', '2026-12-01T10:00:00.000Z', 100);
+    makeSnap('snap-2', '2026-12-02T10:00:00.000Z', 200);
+    makeSnap('snap-3', '2026-12-03T10:00:00.000Z', 300);
+
+    expect(getRollbacksTotalBytes(rollbacksDir)).toBe(600);
+    const removed = pruneOldRollbacks(rollbacksDir, 2);
+    expect(removed).toBe(1);
+    expect(listRollbacks(rollbacksDir).map((r) => r.id)).toEqual(['snap-3', 'snap-2']);
+    expect(getRollbacksTotalBytes(rollbacksDir)).toBe(500);
   });
 });

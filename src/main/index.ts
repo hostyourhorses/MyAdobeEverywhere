@@ -6,13 +6,15 @@ import '../core/apps/premiereAdapter';
 import '../core/apps/afterEffectsAdapter';
 import '../core/apps/photoshopAdapter';
 import '../core/apps/illustratorAdapter';
-import { runBackup } from '../core/backupEngine';
+import { runBackup, runBatchBackup } from '../core/backupEngine';
 import {
   buildRestorePlan,
   deleteRollback,
   executeRestore,
+  getRollbacksTotalBytes,
   listRollbacks,
   loadAndValidateBackup,
+  pruneOldRollbacks,
   rollbackRestore
 } from '../core/restoreEngine';
 import { createDefaultOsContext, scanAdobeApp, scanManualProfileFolder } from '../core/scanner';
@@ -24,10 +26,34 @@ import {
 import {
   AdobeAppId,
   BackupRequest,
+  BatchBackupRequest,
   LoadedBackup,
   RestorePlan,
   RestoreRequest
 } from '../core/types';
+
+interface MaeSettings {
+  maxRollbacks: number;
+}
+
+function getSettingsPath(): string {
+  return path.join(app.getPath('userData'), 'mae-settings.json');
+}
+
+function readSettings(): MaeSettings {
+  try {
+    const raw = fs.readFileSync(getSettingsPath(), 'utf-8');
+    const parsed = JSON.parse(raw) as Partial<MaeSettings>;
+    return { maxRollbacks: typeof parsed.maxRollbacks === 'number' ? parsed.maxRollbacks : 0 };
+  } catch {
+    return { maxRollbacks: 0 };
+  }
+}
+
+function writeSettings(settings: MaeSettings): void {
+  fs.mkdirSync(path.dirname(getSettingsPath()), { recursive: true });
+  fs.writeFileSync(getSettingsPath(), JSON.stringify(settings, null, 2), 'utf-8');
+}
 
 let mainWindow: BrowserWindow | null = null;
 let pendingBackupFile: string | null = null;
@@ -116,6 +142,12 @@ function registerIpcHandlers(): void {
     });
   });
 
+  ipcMain.handle('mae:run-batch-backup', async (event, request: BatchBackupRequest) => {
+    return runBatchBackup(request, (progress) => {
+      event.sender.send('mae:backup-progress', progress);
+    });
+  });
+
   ipcMain.handle('mae:check-running-processes', async () => {
     return checkRunningAdobeProcesses();
   });
@@ -145,15 +177,36 @@ function registerIpcHandlers(): void {
     'mae:execute-restore',
     (event, args: { loaded: LoadedBackup; plan: RestorePlan }) => {
       const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
-      return executeRestore(args.loaded, args.plan, rollbacksDir, (progress) => {
+      const result = executeRestore(args.loaded, args.plan, rollbacksDir, (progress) => {
         event.sender.send('mae:restore-progress', progress);
       });
+      pruneOldRollbacks(rollbacksDir, readSettings().maxRollbacks);
+      return result;
     }
   );
 
   ipcMain.handle('mae:list-rollbacks', () => {
     const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
     return listRollbacks(rollbacksDir);
+  });
+
+  ipcMain.handle('mae:get-rollbacks-meta', () => {
+    const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
+    return {
+      totalBytes: getRollbacksTotalBytes(rollbacksDir),
+      maxRollbacks: readSettings().maxRollbacks
+    };
+  });
+
+  ipcMain.handle('mae:set-rollback-retention', (_event, maxRollbacks: number) => {
+    const rollbacksDir = path.join(app.getPath('userData'), 'rollbacks');
+    const normalized = Number.isFinite(maxRollbacks) && maxRollbacks > 0 ? Math.floor(maxRollbacks) : 0;
+    writeSettings({ maxRollbacks: normalized });
+    pruneOldRollbacks(rollbacksDir, normalized);
+    return {
+      totalBytes: getRollbacksTotalBytes(rollbacksDir),
+      maxRollbacks: normalized
+    };
   });
 
   ipcMain.handle('mae:rollback-restore', (event, rollbackId: string) => {

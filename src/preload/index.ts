@@ -6,6 +6,8 @@ import {
   BackupProgress,
   BackupRequest,
   BackupResult,
+  BatchBackupRequest,
+  BatchBackupResult,
   LoadedBackup,
   RestorePlan,
   RestoreProgress,
@@ -21,6 +23,7 @@ export interface MaeApi {
   selectManualFolder: (appId: AdobeAppId) => Promise<ScanSummary | null>;
   selectBackupDestination: () => Promise<string | null>;
   runBackup: (request: BackupRequest) => Promise<BackupResult>;
+  runBatchBackup: (request: BatchBackupRequest) => Promise<BatchBackupResult>;
   onBackupProgress: (listener: (progress: BackupProgress) => void) => () => void;
   checkRunningProcesses: () => Promise<RunningAdobeProcess[]>;
   selectBackupSource: (kind: 'file' | 'folder') => Promise<string | null>;
@@ -29,6 +32,8 @@ export interface MaeApi {
   executeRestore: (loaded: LoadedBackup, plan: RestorePlan) => Promise<RestoreResult>;
   onRestoreProgress: (listener: (progress: RestoreProgress) => void) => () => void;
   listRollbacks: () => Promise<RollbackRecord[]>;
+  getRollbacksMeta: () => Promise<{ totalBytes: number; maxRollbacks: number }>;
+  setRollbackRetention: (maxRollbacks: number) => Promise<{ totalBytes: number; maxRollbacks: number }>;
   rollbackRestore: (rollbackId: string) => Promise<void>;
   onRollbackProgress: (listener: (progress: RestoreProgress) => void) => () => void;
   consumePendingBackupFile: () => Promise<string | null>;
@@ -47,6 +52,7 @@ const maeApi: MaeApi = {
   selectManualFolder: (appId) => ipcRenderer.invoke('mae:select-manual-folder', { appId }),
   selectBackupDestination: () => ipcRenderer.invoke('mae:select-backup-destination'),
   runBackup: (request) => ipcRenderer.invoke('mae:run-backup', request),
+  runBatchBackup: (request) => ipcRenderer.invoke('mae:run-batch-backup', request),
   onBackupProgress: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, progress: BackupProgress) => listener(progress);
     ipcRenderer.on('mae:backup-progress', handler);
@@ -63,6 +69,8 @@ const maeApi: MaeApi = {
     return () => ipcRenderer.removeListener('mae:restore-progress', handler);
   },
   listRollbacks: () => ipcRenderer.invoke('mae:list-rollbacks'),
+  getRollbacksMeta: () => ipcRenderer.invoke('mae:get-rollbacks-meta'),
+  setRollbackRetention: (maxRollbacks) => ipcRenderer.invoke('mae:set-rollback-retention', maxRollbacks),
   rollbackRestore: (rollbackId) => ipcRenderer.invoke('mae:rollback-restore', rollbackId),
   onRollbackProgress: (listener) => {
     const handler = (_event: Electron.IpcRendererEvent, progress: RestoreProgress) => listener(progress);

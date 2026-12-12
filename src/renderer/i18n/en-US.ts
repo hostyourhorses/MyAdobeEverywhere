@@ -117,7 +117,11 @@ export const enUS: Dictionary = {
     formatArchive: 'Single file (.maebackup)',
     formatArchiveHint: 'One file, ideal for a flash drive.',
     export: 'Export backup',
+    exportAll: 'Export all apps',
     exporting: 'Exporting…',
+    batchSuccessTitle: 'Batch backup complete!',
+    batchSuccessBody: (appsCount: number, files: number, size: string) =>
+      `${appsCount} app(s) exported (${files} files, ${size}).`,
     needItem: 'Select at least one item to export.',
     progressAria: 'Backup progress',
     phaseCollecting: 'Collecting files…',
@@ -210,6 +214,10 @@ export const enUS: Dictionary = {
     emptyTitle: 'No restore points yet',
     emptyBody: 'They show up here after each restore.',
     emptyCta: 'Restore a backup',
+    storageLabel: (size: string) => `Space used: ${size}`,
+    retentionLabel: 'Keep automatically',
+    retentionUnlimited: 'All (unlimited)',
+    retentionCount: (n: number) => `Last ${n} points`,
     errorTitle: 'Could not complete the action'
   },
   errors: {
