@@ -1,36 +1,49 @@
 # MyAdobeEverywhere (MAe)
 
-**Local-first backup and cross-OS migration (Windows ↔ macOS) for your Adobe Creative Cloud settings.**
+**Take your Adobe setup anywhere — locally, safely, and across Windows & macOS.**  
+**Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.**
 
 [English](#english) · [Português (PT-BR)](#português-pt-br)
+
+<p align="center">
+  <img src=".github/assets/home-preview.jpg" alt="MyAdobeEverywhere (MAe) — Home Screen" width="820" />
+</p>
 
 ---
 
 ## English
 
-**MyAdobeEverywhere (MAe)** lets you back up, inspect, and migrate your custom Adobe workflows between computers—Windows or macOS—without uploading anything to the cloud. Everything runs 100% locally on your machine.
+Setting up a new workstation, switching between a MacBook and a Windows desktop, or formatting your machine shouldn't mean spending hours rebuilding your shortcuts, workspaces, and presets from scratch.
 
-### Supported Apps
+**MyAdobeEverywhere (MAe)** puts all your Adobe Creative Cloud customizations into a portable backup you own — with zero cloud uploads, zero accounts, and built-in safety nets before anything touches your system.
 
-- **Adobe Premiere Pro** (v24.x, v25.x, v26.x+)
-- **Adobe After Effects** (v24.x+)
-- **Adobe Photoshop**
-- **Adobe Illustrator**
+### Works With
 
-### Key Features
+| App | What you can take with you |
+| --- | --- |
+| **Adobe Premiere Pro** (v24.x, v25.x, v26.x+) | Keyboard shortcuts (`.kys`), workspaces, presets, Label Colors & Names, scripts, CEP extensions |
+| **Adobe After Effects** (v24.x+) | Workspaces (`ModifiedWorkspaces`), shortcuts (`aeks`), User Presets (`.ffx`), `ScriptUI Panels`, prefs |
+| **Adobe Photoshop** | Workspaces, shortcuts, presets, actions/scripts, and preferences |
+| **Adobe Illustrator** | Workspaces, shortcuts, presets, scripts, and preferences |
 
-- **Granular Discovery & Checklist:** Automatically detects installed versions and user profiles (`Profile-*` or `Default`), filters OS junk files, and lets you choose exactly what to back up (shortcuts, workspaces, presets, scripts, CEP extensions, and label colors).
-- **Flexible Export (`.maebackup` or Open Folder):** Export as a single `.maebackup` archive (streaming ZIP) or an open folder, complete with SHA-256 checksums, `manifest.json`, and a readable `REPORT.md`. Supports **batch export** for all detected Adobe apps at once.
-- **Cross-OS Conversion (Windows ↔ macOS):**
-  - Bidirectional XML conversion for `.kys` keyboard shortcuts (`Ctrl ↔ Cmd`) with XML validation, macOS system conflict detection (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`), and preservation of original files in `_original/`.
-  - Safe extraction and injection of Premiere Pro `BE.Prefs.LabelColors.*` and `BE.Prefs.LabelNames.*` without overwriting machine-specific preferences.
-- **Safe Restore with Dry-Run & 1-Click Rollback:**
-  - Preview every file change (**Dry-Run**) before applying.
-  - Choose between **Merge** or **Replace** modes.
-  - Automatic pre-restore snapshot saved locally with **1-click Rollback** and configurable retention cleanup.
-- **ProcessGuard:** Detects running Adobe processes (Premiere Pro, Media Encoder, After Effects, Photoshop, Illustrator) before restoring to prevent file locks or corruption.
-- **CEP / UXP Helpers:** Detects native binaries inside CEP extensions, offers a `PlayerDebugMode` (`CSXS.11` / `CSXS.12`) toggle, and exports a `.md` checklist for native/UXP plugins (UPIA).
-- **OS Integration & Bilingual UI:** Native `.maebackup` file association and instant `EN-US` / `PT-BR` language switching.
+### What Makes It Easy & Safe
+
+- **Pick Only What You Need:** Automatic scan finds your installed Adobe versions and profiles (`Profile-*` or `Default`), skips OS junk files, and gives you a clear checklist so you never copy clutter.
+- **One File or Open Folder:** Save everything into a single `.maebackup` file (double-click to open!) or an open folder — complete with SHA-256 integrity checks and a human-readable `REPORT.md`. Want to back up every Adobe app at once? Use **Batch Export**.
+- **Seamless Windows ↔ macOS Migration:**
+  - Automatically converts Premiere Pro `.kys` shortcuts between `Ctrl` and `Cmd`, validates XML, and warns you about macOS system conflicts (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`), while keeping your originals safe in `_original/`.
+  - Transfers Premiere Pro Label Colors and Label Names cleanly without overwriting machine-specific settings.
+- **Preview Before You Apply (Dry-Run):** See every file that will be added or updated before confirming. Choose **Merge** to keep existing items or **Replace** for a clean slate.
+- **1-Click Undo (Rollback):** Every restore automatically saves a local snapshot first. Changed your mind? Roll back in one click, with automatic cleanup for older snapshots.
+- **Won't Break Open Apps:** `ProcessGuard` checks if Premiere Pro, Media Encoder, After Effects, Photoshop, or Illustrator are running before restoring.
+- **Plugin & Extension Friendly:** Detects native binaries inside CEP extensions, lets you toggle `PlayerDebugMode` (`CSXS.11` / `CSXS.12`), and exports a `.md` checklist for native/UXP plugins (UPIA).
+- **Your Language, Your Machine:** Switch between `EN-US` and `PT-BR` anytime. Nothing ever leaves your computer.
+
+### How It Works
+
+1. **Save** — Choose what to back up and export to a `.maebackup` file or folder.
+2. **Move** — Copy it via USB drive, local network, or your preferred cloud folder to the other computer.
+3. **Restore** — Preview the changes, confirm, and get back to work (with 1-click Rollback if needed).
 
 ### Development
 
@@ -44,37 +57,43 @@ npm test           # Run Vitest unit tests
 npm run build      # Build main, preload, and renderer bundles
 ```
 
-### Tech Stack
-
-- Electron · React · TypeScript · Tailwind CSS · `electron-vite` · Vitest · `electron-builder` (`.dmg` universal on macOS, NSIS & Portable `.exe` on Windows)
+Built with Electron, React, TypeScript, Tailwind CSS, `electron-vite`, Vitest, and `electron-builder` (`.dmg` universal on macOS, NSIS & Portable `.exe` on Windows).
 
 ---
 
 ## Português (PT-BR)
 
-O **MyAdobeEverywhere (MAe)** permite fazer backup, inspecionar e migrar suas configurações personalizadas da suíte Adobe entre computadores — Windows ou macOS — sem enviar nada para a internet. Tudo roda 100% localmente na sua máquina.
+Trocar de computador, alternar entre um MacBook e um PC Windows ou formatar a máquina não deveria significar perder horas reconfigurando atalhos, workspaces e presets do zero.
 
-### Aplicativos Compatíveis
+O **MyAdobeEverywhere (MAe)** reúne todas as suas personalizações da suíte Adobe em um backup portátil sob o seu controle — sem enviar nada para a internet, sem login e com travas de segurança antes de alterar qualquer arquivo.
 
-- **Adobe Premiere Pro** (v24.x, v25.x, v26.x+)
-- **Adobe After Effects** (v24.x+)
-- **Adobe Photoshop**
-- **Adobe Illustrator**
+### Apps Compatíveis
 
-### Recursos Principais
+| Aplicativo | O que você leva com você |
+| --- | --- |
+| **Adobe Premiere Pro** (v24.x, v25.x, v26.x+) | Atalhos de teclado (`.kys`), workspaces, presets, Label Colors & Names, scripts e extensões CEP |
+| **Adobe After Effects** (v24.x+) | Workspaces (`ModifiedWorkspaces`), atalhos (`aeks`), User Presets (`.ffx`), `ScriptUI Panels` e prefs |
+| **Adobe Photoshop** | Workspaces, atalhos, presets, scripts e preferências |
+| **Adobe Illustrator** | Workspaces, atalhos, presets, scripts e preferências |
 
-- **Descoberta e Checklist Granular:** Detecta automaticamente versões instaladas e perfis de usuário (`Profile-*` ou `Default`), filtra arquivos temporários do sistema e permite escolher exatamente o que salvar (atalhos, workspaces, presets, scripts, extensões CEP e Label Colors).
-- **Exportação Flexível (`.maebackup` ou Pasta Aberta):** Exporte em um único arquivo `.maebackup` (ZIP em streaming) ou em pasta aberta, com verificação de integridade SHA-256, `manifest.json` e relatório `REPORT.md`. Inclui **exportação em lote** para todos os apps detectados de uma só vez.
-- **Conversão Cross-OS (Windows ↔ macOS):**
-  - Conversão XML bidirecional de atalhos `.kys` (`Ctrl ↔ Cmd`) com validação XML, detecção de conflitos com atalhos do macOS (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`) e preservação dos originais em `_original/`.
-  - Extração e injeção segura de `BE.Prefs.LabelColors.*` e `BE.Prefs.LabelNames.*` sem sobrescrever preferências específicas da máquina.
-- **Restauração Segura com Prévia (Dry-Run) e Rollback em 1 Clique:**
-  - Visualize todas as alterações (**Dry-Run**) antes de aplicar.
-  - Escolha entre os modos **Mesclar** ou **Substituir**.
-  - Snapshot automático antes de cada restauração, com **Rollback em 1 clique** e controle de retenção de espaço.
-- **ProcessGuard:** Detecta processos Adobe em execução (Premiere Pro, Media Encoder, After Effects, Photoshop, Illustrator) antes de restaurar para evitar conflitos de arquivo.
-- **Suporte a Extensões CEP / UXP:** Identifica binários nativos em extensões CEP, permite ativar `PlayerDebugMode` (`CSXS.11` / `CSXS.12`) e exporta um checklist `.md` para plugins nativos/UXP (UPIA).
-- **Integração com o SO e Interface Bilíngue:** Associação nativa de arquivos `.maebackup` e alternância instantânea entre `PT-BR` e `EN-US`.
+### Pensado para Ser Simples e Seguro
+
+- **Escolha Só o Que Importa:** O scanner detecta automaticamente suas versões e perfis (`Profile-*` ou `Default`), ignora arquivos lixo do sistema e mostra um checklist claro para você salvar apenas o que precisa.
+- **Arquivo Único ou Pasta Aberta:** Exporte em um único arquivo `.maebackup` (abre com dois cliques!) ou em pasta aberta — com verificação SHA-256 e um relatório `REPORT.md`. Precisa salvar tudo de uma vez? Use a **exportação em lote** para todos os apps detectados.
+- **Migração Windows ↔ macOS Sem Dor de Cabeça:**
+  - Converte automaticamente atalhos `.kys` do Premiere Pro entre `Ctrl` e `Cmd`, valida o XML e avisa sobre conflitos com atalhos do macOS (`Cmd+H`, `Cmd+Q`, `Cmd+Tab`), mantendo os arquivos originais intactos em `_original/`.
+  - Transfere Label Colors e Label Names do Premiere Pro sem sobrescrever preferências específicas da máquina.
+- **Prévia Antes de Aplicar (Dry-Run):** Veja exatamente o que vai mudar antes de confirmar. Escolha **Mesclar** para manter o que já existe ou **Substituir** para aplicar tudo do zero.
+- **Desfazer em 1 Clique (Rollback):** Toda restauração cria antes um ponto de restauração local. Não gostou do resultado? Volte ao estado anterior com 1 clique, com limpeza automática de snapshots antigos.
+- **Proteção Contra Apps Abertos (`ProcessGuard`):** Verifica se Premiere Pro, Media Encoder, After Effects, Photoshop ou Illustrator estão abertos antes de restaurar.
+- **Apoio a Plugins e Extensões:** Identifica binários nativos em extensões CEP, oferece opção para ativar `PlayerDebugMode` (`CSXS.11` / `CSXS.12`) e exporta um checklist `.md` de plugins nativos/UXP (UPIA).
+- **No Seu Idioma, No Seu Computador:** Alterne entre `PT-BR` e `EN-US` a qualquer momento. Tudo fica na sua máquina; nada é enviado pela internet.
+
+### Como Funciona
+
+1. **Salve** — Escolha o que levar e gere um backup em arquivo `.maebackup` ou pasta.
+2. **Leve** — Copie para um pendrive, rede local ou pasta de nuvem e abra no outro computador.
+3. **Restaure** — Veja a prévia das mudanças, confirme e volte a trabalhar (com Rollback em 1 clique se precisar).
 
 ### Desenvolvimento
 
@@ -88,6 +107,4 @@ npm test           # Executa os testes unitários com Vitest
 npm run build      # Gera os bundles de main, preload e renderer
 ```
 
-### Stack Técnica
-
-- Electron · React · TypeScript · Tailwind CSS · `electron-vite` · Vitest · `electron-builder` (`.dmg` universal no macOS, `.exe` NSIS e Portable no Windows)
+Desenvolvido com Electron, React, TypeScript, Tailwind CSS, `electron-vite`, Vitest e `electron-builder` (`.dmg` universal no macOS, `.exe` NSIS e Portable no Windows).
