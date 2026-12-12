@@ -83,7 +83,7 @@ function createWindow(): BrowserWindow {
     minWidth: 960,
     minHeight: 640,
     backgroundColor: '#1E1E1E',
-    title: 'MyAdobeEverywhere (MAe)',
+    title: 'My Adobe Everywhere',
     icon: path.join(__dirname, '../../build/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
@@ -247,6 +247,12 @@ function registerIpcHandlers(): void {
 
   ipcMain.handle('mae:open-path', async (_event, targetPath: string) => {
     await shell.openPath(targetPath);
+  });
+
+  ipcMain.handle('mae:open-external', async (_event, url: string) => {
+    if (typeof url === 'string' && url.startsWith('https://')) {
+      await shell.openExternal(url);
+    }
   });
 }
 

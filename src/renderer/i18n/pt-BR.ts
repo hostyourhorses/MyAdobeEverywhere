@@ -34,7 +34,17 @@ export const ptBR = {
     backup: 'Backup',
     restore: 'Restaurar',
     history: 'Histórico',
-    languageAria: 'Idioma'
+    languageAria: 'Idioma',
+    infoAria: 'Informações sobre o projeto'
+  },
+  info: {
+    title: 'Sobre o projeto',
+    developedBy: 'Desenvolvido por Host Your Horses',
+    supportLabel: 'Suporte o projeto:',
+    buyMeACoffee: 'Buy Me a Coffee',
+    pix: 'Pix',
+    githubLabel: 'Código e projetos:',
+    github: 'GitHub — Host Your Horses'
   },
   common: {
     close: 'Fechar',

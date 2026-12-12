@@ -35,7 +35,17 @@ export const enUS: Dictionary = {
     backup: 'Backup',
     restore: 'Restore',
     history: 'History',
-    languageAria: 'Language'
+    languageAria: 'Language',
+    infoAria: 'Project information'
+  },
+  info: {
+    title: 'About the project',
+    developedBy: 'Developed by Host Your Horses',
+    supportLabel: 'Support the project:',
+    buyMeACoffee: 'Buy Me a Coffee',
+    pix: 'Pix',
+    githubLabel: 'Code & projects:',
+    github: 'GitHub — Host Your Horses'
   },
   common: {
     close: 'Close',

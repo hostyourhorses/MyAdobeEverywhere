@@ -43,6 +43,7 @@ export interface MaeApi {
   detectUpia: () => Promise<{ available: boolean; path?: string }>;
   saveTextFile: (defaultName: string, content: string) => Promise<string | null>;
   openPath: (targetPath: string) => Promise<void>;
+  openExternal: (url: string) => Promise<void>;
 }
 
 const maeApi: MaeApi = {
@@ -88,7 +89,8 @@ const maeApi: MaeApi = {
   detectUpia: () => ipcRenderer.invoke('mae:detect-upia'),
   saveTextFile: (defaultName, content) =>
     ipcRenderer.invoke('mae:save-text-file', { defaultName, content }),
-  openPath: (targetPath) => ipcRenderer.invoke('mae:open-path', targetPath)
+  openPath: (targetPath) => ipcRenderer.invoke('mae:open-path', targetPath),
+  openExternal: (url) => ipcRenderer.invoke('mae:open-external', url)
 };
 
 contextBridge.exposeInMainWorld('maeApi', maeApi);
