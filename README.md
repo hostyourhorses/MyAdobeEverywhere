@@ -1,9 +1,14 @@
-# MyAdobeEverywhere (MAe)
-
-**Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.**  
-**Take your Adobe setup anywhere — locally, safely, and across Windows & macOS.**
-
-[Português (PT-BR)](#português-pt-br) · [English](#english)
+<div align="center">
+  <img src="build/icon.png" alt="MyAdobeEverywhere (MAe) Icon" width="96" />
+  <h1>MyAdobeEverywhere (MAe)</h1>
+  <p>
+    <strong>Leve suas configurações Adobe para qualquer computador — 100% offline, seguro e entre Windows e macOS.</strong><br />
+    <sub>Take your Adobe setup anywhere — locally, safely, and across Windows &amp; macOS.</sub>
+  </p>
+  <p>
+    <a href="#português-pt-br">Português (PT-BR)</a> · <a href="#english">English</a>
+  </p>
+</div>
 
 <p align="center">
   <img src=".github/assets/home-preview-pt.jpg" alt="MyAdobeEverywhere (MAe) — Tela Inicial (PT-BR)" width="820" />
