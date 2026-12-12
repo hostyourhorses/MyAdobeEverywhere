@@ -278,6 +278,10 @@ if (!gotSingleInstanceLock) {
   });
 
   void app.whenReady().then(() => {
+    const dockIconPath = path.join(__dirname, '../../build/icon.png');
+    if (process.platform === 'darwin' && app.dock && fs.existsSync(dockIconPath)) {
+      app.dock.setIcon(dockIconPath);
+    }
     registerIpcHandlers();
     mainWindow = createWindow();
 
