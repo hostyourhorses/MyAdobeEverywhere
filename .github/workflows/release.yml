@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  package:
     strategy:
       fail-fast: false
       matrix:
@@ -31,14 +31,41 @@ jobs:
       - run: npm test
       - run: npm run build
 
-      - name: Package and Publish Release
+      - name: Package installers
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: npx electron-builder --publish always
+        run: npx electron-builder --publish never
 
-      - name: Upload macOS Gatekeeper guide
-        if: matrix.os == 'macos-latest' && startsWith(github.ref, 'refs/tags/v')
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.blockmap
+            dist/latest*.yml
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all installers
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${GITHUB_REF_NAME}" HOW-TO-RUN-ON-MAC.txt --clobber
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" artifacts/* HOW-TO-RUN-ON-MAC.txt --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" artifacts/* HOW-TO-RUN-ON-MAC.txt --title "${GITHUB_REF_NAME}" --generate-notes
+          fi
