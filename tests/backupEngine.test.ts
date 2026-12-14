@@ -188,4 +188,25 @@ describe('backupEngine', () => {
     expect(html).toContain('Programas e plugins para instalar manualmente');
     expect(html).toContain('type="checkbox"');
   });
+
+  it('gera REPORT.html em ingles quando lang=en-US', async () => {
+    const home = makeTempDir();
+    const dest = makeTempDir();
+    const ctx = createFakePremiereEnv(home);
+    const summary = scanAdobeApp('premiere', ctx);
+
+    const result = await runBackup({
+      summary,
+      selectedCategories: ['workspaces'],
+      format: 'folder',
+      destinationDir: dest,
+      lang: 'en-US'
+    });
+
+    expect(result.reportHtmlPath).toBe(path.join(result.outputPath, 'REPORT.html'));
+    const html = fs.readFileSync(result.reportHtmlPath!, 'utf-8');
+    expect(html).toContain('lang="en-US"');
+    expect(html).toContain('Backup Report');
+    expect(html).toContain('Items copied in backup');
+  });
 });

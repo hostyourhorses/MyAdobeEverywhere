@@ -227,8 +227,10 @@ export async function runBackup(
     nativeInventory
   };
 
+  const lang = request.lang || 'pt-BR';
   const reportContent = buildReportMarkdown(manifest);
-  const reportHtmlContent = buildReportHtml(manifest);
+  const reportHtmlContent = buildReportHtml(manifest, lang);
+  const reportHtmlFileName = lang === 'en-US' ? 'REPORT.html' : 'RELATÓRIO.html';
   const manifestJson = JSON.stringify(manifest, null, 2);
   const baseName = `MAe-Backup-${manifest.appId}-${manifest.premiereVersion}-${makeTimestampTag()}`;
   const totalBytes = hashedEntries.reduce((acc, f) => acc + f.size, 0);
@@ -254,7 +256,7 @@ export async function runBackup(
 
     const manifestPath = path.join(outputDir, 'manifest.json');
     const reportPath = path.join(outputDir, 'REPORT.md');
-    const reportHtmlPath = path.join(outputDir, 'RELATÓRIO.html');
+    const reportHtmlPath = path.join(outputDir, reportHtmlFileName);
     fs.writeFileSync(manifestPath, manifestJson, 'utf-8');
     fs.writeFileSync(reportPath, reportContent, 'utf-8');
     fs.writeFileSync(reportHtmlPath, reportHtmlContent, 'utf-8');
@@ -285,7 +287,7 @@ export async function runBackup(
     archive.pipe(output);
     archive.append(manifestJson, { name: 'manifest.json' });
     archive.append(reportContent, { name: 'REPORT.md' });
-    archive.append(reportHtmlContent, { name: 'RELATÓRIO.html' });
+    archive.append(reportHtmlContent, { name: reportHtmlFileName });
 
     hashedEntries.forEach((entry, idx) => {
       onProgress?.({
@@ -300,10 +302,10 @@ export async function runBackup(
     void archive.finalize();
   });
 
-  // Exporta RELATÓRIO.html ao lado do .maebackup (evita sobrescrever se já houver outro na mesma pasta)
-  const defaultHtmlPath = path.join(request.destinationDir, 'RELATÓRIO.html');
+  // Exporta RELATÓRIO.html / REPORT.html ao lado do .maebackup (evita sobrescrever se já houver outro na mesma pasta)
+  const defaultHtmlPath = path.join(request.destinationDir, reportHtmlFileName);
   const reportHtmlPath = fs.existsSync(defaultHtmlPath)
-    ? path.join(request.destinationDir, `${baseName}-RELATÓRIO.html`)
+    ? path.join(request.destinationDir, `${baseName}-${reportHtmlFileName}`)
     : defaultHtmlPath;
   fs.writeFileSync(reportHtmlPath, reportHtmlContent, 'utf-8');
 

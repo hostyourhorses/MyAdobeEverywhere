@@ -23,7 +23,7 @@ import { useI18n } from '../i18n';
 import { formatBytes } from '../utils/format';
 
 export const BackupScanPage: React.FC = () => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const versionId = useId();
   const profileId = useId();
 
@@ -96,7 +96,8 @@ export const BackupScanPage: React.FC = () => {
         summary,
         selectedCategories: Array.from(selectedCategories),
         format: backupFormat,
-        destinationDir
+        destinationDir,
+        lang
       });
       setBackupResult(result);
     } catch (err) {
@@ -128,7 +129,8 @@ export const BackupScanPage: React.FC = () => {
           summary: appScan,
           selectedCategories: cats,
           format: backupFormat,
-          destinationDir
+          destinationDir,
+          lang
         });
       }
       if (requests.length > 0) {

@@ -146,6 +146,7 @@ export interface BackupRequest {
   selectedCategories: CategoryId[];
   format: BackupFormat;
   destinationDir: string;
+  lang?: 'pt-BR' | 'en-US';
 }
 
 export interface BackupResult {

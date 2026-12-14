@@ -1,5 +1,7 @@
 import { AdobeAppId, BackupManifest, CategoryId, NativeInventoryItem } from './types';
 
+export type ReportLang = 'pt-BR' | 'en-US';
+
 const APP_NAMES: Record<AdobeAppId, string> = {
   premiere: 'Adobe Premiere Pro',
   'after-effects': 'Adobe After Effects',
@@ -7,26 +9,148 @@ const APP_NAMES: Record<AdobeAppId, string> = {
   illustrator: 'Adobe Illustrator'
 };
 
-const CATEGORY_LABELS: Record<CategoryId, string> = {
-  workspaces: 'Workspaces',
-  shortcuts: 'Atalhos de teclado',
-  'effect-presets': 'Presets de efeitos',
-  'sequence-presets': 'Presets de sequência',
-  'export-presets': 'Presets de exportação',
-  mogrts: 'Templates de motion graphics (.mogrt)',
-  luts: 'LUTs de cor',
-  'labels-prefs': 'Cores e nomes de labels',
-  'cep-extensions': 'Extensões e painéis (CEP)',
-  'uxp-plugins': 'Extensões UXP',
-  'native-plugins': 'Plugins nativos',
-  'user-fonts': 'Fontes instaladas pelo usuário'
-};
-
-const FRIENDLY_KIND_LABELS: Record<NativeInventoryItem['kind'], string> = {
-  mediacore: 'Plugin de Vídeo / Efeito',
-  vst3: 'Plugin de Áudio',
-  au: 'Plugin de Áudio',
-  uxp: 'Extensão Creative Cloud'
+const REPORT_COPY: Record<
+  ReportLang,
+  {
+    htmlLang: string;
+    eyebrow: string;
+    titlePrefix: string;
+    profile: string;
+    origin: string;
+    generatedAt: string;
+    statCategories: string;
+    statFiles: string;
+    statSize: string;
+    statManual: string;
+    manualTitle: string;
+    manualSubtitle: string;
+    manualCount: (n: number) => string;
+    manualNoneBadge: string;
+    manualNoneText: string;
+    showDetails: string;
+    hideDetails: string;
+    cepPanelType: string;
+    cepHasBinaries: string;
+    cepCopied: string;
+    cepMeta: (exts: number, files: number, size: string) => string;
+    catMeta: (files: number, size: string) => string;
+    moreFiles: (n: number) => string;
+    copiedSectionTitle: (n: number) => string;
+    noFilesCopied: string;
+    footer: string;
+    categories: Record<CategoryId, string>;
+    friendlyKinds: Record<NativeInventoryItem['kind'], string>;
+    bundleIdPrefix: string;
+    binariesPrefix: string;
+    folderPrefix: string;
+  }
+> = {
+  'pt-BR': {
+    htmlLang: 'pt-BR',
+    eyebrow: 'My Adobe Everywhere • Relatório de Backup',
+    titlePrefix: 'Relatório de Backup',
+    profile: 'Perfil',
+    origin: 'Origem',
+    generatedAt: 'Gerado em',
+    statCategories: 'Categorias copiadas',
+    statFiles: 'Arquivos copiados',
+    statSize: 'Tamanho total',
+    statManual: 'Instalar manualmente',
+    manualTitle: 'Programas e plugins para instalar manualmente',
+    manualSubtitle:
+      'Estes softwares dependem de instalador externo ou Creative Cloud no novo computador. Marque conforme for instalando:',
+    manualCount: (n) => `${n} para instalar`,
+    manualNoneBadge: 'Nenhum pendente',
+    manualNoneText:
+      'Nenhum plugin nativo, extensão UXP ou painel com instalador externo foi detectado neste backup.',
+    showDetails: 'Ver detalhes técnicos',
+    hideDetails: 'Ocultar detalhes técnicos',
+    cepPanelType: 'Painel / Extensão com Instalador',
+    cepHasBinaries: 'Possui binários nativos',
+    cepCopied: 'Copiada',
+    cepMeta: (exts, files, size) => `${exts} extensão(ões) • ${files} arquivos • ${size}`,
+    catMeta: (files, size) => `${files} arquivo(s) • ${size}`,
+    moreFiles: (n) => `Mostrar mais ${n} arquivo(s)`,
+    copiedSectionTitle: (n) => `Itens copiados no backup (${n} categoria${n === 1 ? '' : 's'})`,
+    noFilesCopied: 'Nenhum arquivo foi copiado neste backup.',
+    footer: 'Gerado localmente por <strong>My Adobe Everywhere</strong> — Desenvolvido por Host Your Horses',
+    categories: {
+      workspaces: 'Workspaces',
+      shortcuts: 'Atalhos de teclado',
+      'effect-presets': 'Presets de efeitos',
+      'sequence-presets': 'Presets de sequência',
+      'export-presets': 'Presets de exportação',
+      mogrts: 'Templates de motion graphics (.mogrt)',
+      luts: 'LUTs de cor',
+      'labels-prefs': 'Cores e nomes de labels',
+      'cep-extensions': 'Extensões e painéis (CEP)',
+      'uxp-plugins': 'Extensões UXP',
+      'native-plugins': 'Plugins nativos',
+      'user-fonts': 'Fontes instaladas pelo usuário'
+    },
+    friendlyKinds: {
+      mediacore: 'Plugin de Vídeo / Efeito',
+      vst3: 'Plugin de Áudio',
+      au: 'Plugin de Áudio',
+      uxp: 'Extensão Creative Cloud'
+    },
+    bundleIdPrefix: 'Bundle ID',
+    binariesPrefix: 'Binários detectados',
+    folderPrefix: 'Pasta'
+  },
+  'en-US': {
+    htmlLang: 'en-US',
+    eyebrow: 'My Adobe Everywhere • Backup Report',
+    titlePrefix: 'Backup Report',
+    profile: 'Profile',
+    origin: 'Origin',
+    generatedAt: 'Generated at',
+    statCategories: 'Copied categories',
+    statFiles: 'Copied files',
+    statSize: 'Total size',
+    statManual: 'Install manually',
+    manualTitle: 'Programs & plugins to install manually',
+    manualSubtitle:
+      'These items require an external installer or Creative Cloud on the new computer. Check them off as you install:',
+    manualCount: (n) => `${n} to install`,
+    manualNoneBadge: 'None pending',
+    manualNoneText:
+      'No native plugins, UXP extensions, or CEP panels requiring an external installer were detected in this backup.',
+    showDetails: 'Show technical details',
+    hideDetails: 'Hide technical details',
+    cepPanelType: 'Panel / Extension with Installer',
+    cepHasBinaries: 'Includes native binaries',
+    cepCopied: 'Copied',
+    cepMeta: (exts, files, size) => `${exts} extension(s) • ${files} files • ${size}`,
+    catMeta: (files, size) => `${files} file(s) • ${size}`,
+    moreFiles: (n) => `Show ${n} more file(s)`,
+    copiedSectionTitle: (n) => `Items copied in backup (${n} ${n === 1 ? 'category' : 'categories'})`,
+    noFilesCopied: 'No files were copied in this backup.',
+    footer: 'Generated locally by <strong>My Adobe Everywhere</strong> — Developed by Host Your Horses',
+    categories: {
+      workspaces: 'Workspaces',
+      shortcuts: 'Keyboard shortcuts',
+      'effect-presets': 'Effect presets',
+      'sequence-presets': 'Sequence presets',
+      'export-presets': 'Export presets',
+      mogrts: 'Motion graphics templates (.mogrt)',
+      luts: 'Color LUTs',
+      'labels-prefs': 'Label colors and names',
+      'cep-extensions': 'Extensions and panels (CEP)',
+      'uxp-plugins': 'UXP extensions',
+      'native-plugins': 'Native plugins',
+      'user-fonts': 'User-installed fonts'
+    },
+    friendlyKinds: {
+      mediacore: 'Video / Effect Plugin',
+      vst3: 'Audio Plugin',
+      au: 'Audio Plugin',
+      uxp: 'Creative Cloud Extension'
+    },
+    bundleIdPrefix: 'Bundle ID',
+    binariesPrefix: 'Detected binaries',
+    folderPrefix: 'Folder'
+  }
 };
 
 const TECHNICAL_MODULE_LABELS: Record<NativeInventoryItem['kind'], string> = {
@@ -65,10 +189,10 @@ function formatBytes(bytes: number): string {
   return `${val.toFixed(1)} ${units[unitIndex]}`;
 }
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, lang: ReportLang): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('pt-BR', {
+  return date.toLocaleString(lang, {
     dateStyle: 'short',
     timeStyle: 'short'
   });
@@ -89,7 +213,8 @@ function cleanRelativeItemName(relativePath: string): string {
   return parts[parts.length - 1] || relativePath;
 }
 
-export function buildReportHtml(manifest: BackupManifest): string {
+export function buildReportHtml(manifest: BackupManifest, lang: ReportLang = 'pt-BR'): string {
+  const copy = REPORT_COPY[lang];
   const appName = APP_NAMES[manifest.appId] || manifest.appId;
   const totalBytes = manifest.files.reduce((acc, f) => acc + f.size, 0);
 
@@ -105,7 +230,7 @@ export function buildReportHtml(manifest: BackupManifest): string {
   const pluginGroupsMap = new Map<string, GroupedManualPlugin>();
   for (const item of manifest.nativeInventory) {
     const friendlyName = toFriendlyPluginName(item.name);
-    const friendlyType = FRIENDLY_KIND_LABELS[item.kind] || 'Plugin';
+    const friendlyType = copy.friendlyKinds[item.kind] || 'Plugin';
     const key = `${friendlyType}::${friendlyName.toLowerCase()}`;
     const existing = pluginGroupsMap.get(key);
     const moduleInfo = {
@@ -138,11 +263,11 @@ export function buildReportHtml(manifest: BackupManifest): string {
     })),
     ...cepWithBinaries.map((ext) => ({
       friendlyName: `${ext.name}${ext.version ? ` (v${ext.version})` : ''}`,
-      friendlyType: 'Painel / Extensão com Instalador',
+      friendlyType: copy.cepPanelType,
       technicalDetails: [
-        `Bundle ID: ${ext.id}`,
-        `Binários detectados: ${ext.nativeBinaries.join(', ')}`,
-        ...(ext.path ? [`Pasta: ${ext.path}`] : [])
+        `${copy.bundleIdPrefix}: ${ext.id}`,
+        `${copy.binariesPrefix}: ${ext.nativeBinaries.join(', ')}`,
+        ...(ext.path ? [`${copy.folderPrefix}: ${ext.path}`] : [])
       ]
     }))
   ].sort((a, b) => a.friendlyName.localeCompare(b.friendlyName));
@@ -159,7 +284,7 @@ export function buildReportHtml(manifest: BackupManifest): string {
 
   const categorySections = Array.from(grouped.entries())
     .map(([categoryId, files]) => {
-      const catLabel = CATEGORY_LABELS[categoryId] || categoryId;
+      const catLabel = copy.categories[categoryId] || categoryId;
       const catBytes = files.reduce((acc, f) => acc + f.size, 0);
 
       // Para CEP, exibe a lista limpa das extensões em vez de milhares de arquivos internos
@@ -168,8 +293,8 @@ export function buildReportHtml(manifest: BackupManifest): string {
           .map((ext) => {
             const hasBins = ext.nativeBinaries.length > 0;
             const badge = hasBins
-              ? `<span class="badge badge-warn">Possui binários nativos</span>`
-              : `<span class="badge badge-ok">Copiada</span>`;
+              ? `<span class="badge badge-warn">${escapeHtml(copy.cepHasBinaries)}</span>`
+              : `<span class="badge badge-ok">${escapeHtml(copy.cepCopied)}</span>`;
             const version = ext.version ? ` <span class="muted">v${escapeHtml(ext.version)}</span>` : '';
             return `<li>
               <div class="item-main">
@@ -184,7 +309,7 @@ export function buildReportHtml(manifest: BackupManifest): string {
         return `<section class="card">
           <div class="card-header">
             <h3>${escapeHtml(catLabel)}</h3>
-            <span class="meta">${manifest.cepAlerts.length} extensão(ões) • ${files.length} arquivos • ${formatBytes(catBytes)}</span>
+            <span class="meta">${escapeHtml(copy.cepMeta(manifest.cepAlerts.length, files.length, formatBytes(catBytes)))}</span>
           </div>
           <ul class="item-list">${extRows}</ul>
         </section>`;
@@ -208,7 +333,7 @@ export function buildReportHtml(manifest: BackupManifest): string {
       const hiddenBlock =
         hiddenCount > 0
           ? `<details class="more-items">
-              <summary>Mostrar mais ${hiddenCount} arquivo(s)</summary>
+              <summary>${escapeHtml(copy.moreFiles(hiddenCount))}</summary>
               <ul class="item-list">${sortedFiles.slice(PREVIEW_LIMIT).map(renderFileItem).join('\n')}</ul>
             </details>`
           : '';
@@ -216,7 +341,7 @@ export function buildReportHtml(manifest: BackupManifest): string {
       return `<section class="card">
         <div class="card-header">
           <h3>${escapeHtml(catLabel)}</h3>
-          <span class="meta">${files.length} arquivo(s) • ${formatBytes(catBytes)}</span>
+          <span class="meta">${escapeHtml(copy.catMeta(files.length, formatBytes(catBytes)))}</span>
         </div>
         <ul class="item-list">${visibleItems}</ul>
         ${hiddenBlock}
@@ -229,13 +354,13 @@ export function buildReportHtml(manifest: BackupManifest): string {
       ? `<section class="card card-manual">
           <div class="card-header">
             <div>
-              <h2>Programas e plugins para instalar manualmente</h2>
-              <p class="subtitle">Estes softwares dependem de instalador externo ou Creative Cloud no novo computador. Marque conforme for instalando:</p>
+              <h2>${escapeHtml(copy.manualTitle)}</h2>
+              <p class="subtitle">${escapeHtml(copy.manualSubtitle)}</p>
             </div>
             <div class="header-actions">
-              <span class="badge badge-warn">${manualInstallCount} para instalar</span>
+              <span class="badge badge-warn">${escapeHtml(copy.manualCount(manualInstallCount))}</span>
               <button type="button" class="btn-toggle" onclick="toggleTechDetails(this)" data-open="false">
-                Ver detalhes técnicos
+                ${escapeHtml(copy.showDetails)}
               </button>
             </div>
           </div>
@@ -260,18 +385,18 @@ export function buildReportHtml(manifest: BackupManifest): string {
         </section>`
       : `<section class="card">
           <div class="card-header">
-            <h2>Programas e plugins para instalar manualmente</h2>
-            <span class="badge badge-ok">Nenhum pendente</span>
+            <h2>${escapeHtml(copy.manualTitle)}</h2>
+            <span class="badge badge-ok">${escapeHtml(copy.manualNoneBadge)}</span>
           </div>
-          <p class="subtitle">Nenhum plugin nativo, extensão UXP ou painel com instalador externo foi detectado neste backup.</p>
+          <p class="subtitle">${escapeHtml(copy.manualNoneText)}</p>
         </section>`;
 
   return `<!doctype html>
-<html lang="pt-BR">
+<html lang="${copy.htmlLang}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Relatório de Backup — ${escapeHtml(appName)} (${escapeHtml(manifest.premiereVersion)})</title>
+  <title>${escapeHtml(copy.titlePrefix)} — ${escapeHtml(appName)} (${escapeHtml(manifest.premiereVersion)})</title>
   <style>
     :root {
       --bg: #1e1e1e;
@@ -486,28 +611,28 @@ export function buildReportHtml(manifest: BackupManifest): string {
 <body>
   <div class="container">
     <header class="hero">
-      <p class="eyebrow">My Adobe Everywhere • Relatório de Backup</p>
+      <p class="eyebrow">${escapeHtml(copy.eyebrow)}</p>
       <h1>${escapeHtml(appName)} ${escapeHtml(manifest.premiereVersion)}</h1>
       <p class="subtitle">
-        Perfil: <strong>${escapeHtml(manifest.profileName)}</strong> •
-        Origem: <strong>${escapeHtml(formatPlatform(manifest.sourceOs))}</strong> •
-        Gerado em: <strong>${escapeHtml(formatDate(manifest.createdAt))}</strong>
+        ${escapeHtml(copy.profile)}: <strong>${escapeHtml(manifest.profileName)}</strong> •
+        ${escapeHtml(copy.origin)}: <strong>${escapeHtml(formatPlatform(manifest.sourceOs))}</strong> •
+        ${escapeHtml(copy.generatedAt)}: <strong>${escapeHtml(formatDate(manifest.createdAt, lang))}</strong>
       </p>
       <div class="stats">
         <div class="stat">
-          <div class="stat-label">Categorias copiadas</div>
+          <div class="stat-label">${escapeHtml(copy.statCategories)}</div>
           <div class="stat-value">${grouped.size}</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Arquivos copiados</div>
-          <div class="stat-value">${manifest.files.length.toLocaleString('pt-BR')}</div>
+          <div class="stat-label">${escapeHtml(copy.statFiles)}</div>
+          <div class="stat-value">${manifest.files.length.toLocaleString(lang)}</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Tamanho total</div>
+          <div class="stat-label">${escapeHtml(copy.statSize)}</div>
           <div class="stat-value">${formatBytes(totalBytes)}</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Instalar manualmente</div>
+          <div class="stat-label">${escapeHtml(copy.statManual)}</div>
           <div class="stat-value">${manualInstallCount}</div>
         </div>
       </div>
@@ -515,14 +640,14 @@ export function buildReportHtml(manifest: BackupManifest): string {
 
     ${manualSection}
 
-    <h2 class="section-title">Itens copiados no backup (${grouped.size} categoria${grouped.size === 1 ? '' : 's'})</h2>
+    <h2 class="section-title">${escapeHtml(copy.copiedSectionTitle(grouped.size))}</h2>
     ${
       categorySections ||
-      '<section class="card"><p class="subtitle">Nenhum arquivo foi copiado neste backup.</p></section>'
+      `<section class="card"><p class="subtitle">${escapeHtml(copy.noFilesCopied)}</p></section>`
     }
 
     <footer class="page-footer">
-      Gerado localmente por <strong>My Adobe Everywhere</strong> — Desenvolvido por Host Your Horses
+      ${copy.footer}
     </footer>
   </div>
   <script>
@@ -530,7 +655,7 @@ export function buildReportHtml(manifest: BackupManifest): string {
       var open = btn.getAttribute('data-open') === 'true';
       var next = !open;
       btn.setAttribute('data-open', String(next));
-      btn.textContent = next ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos';
+      btn.textContent = next ? ${JSON.stringify(copy.hideDetails)} : ${JSON.stringify(copy.showDetails)};
       var nodes = document.querySelectorAll('.tech-details');
       for (var i = 0; i < nodes.length; i++) {
         nodes[i].hidden = !next;
