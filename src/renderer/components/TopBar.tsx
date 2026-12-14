@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Coffee, ExternalLink, Info, QrCode, X } from 'lucide-react';
+import pkg from '../../../package.json';
 import logoPng from '../assets/logo.png';
 import { useI18n, type Lang } from '../i18n';
 
@@ -129,12 +130,17 @@ export const TopBar: React.FC<TopBarProps> = ({ currentView, onNavigate }) => {
               <div className="flex items-center gap-3">
                 <img src={logoPng} alt="" className="size-10 rounded-lg" />
                 <div>
-                  <h2
-                    id="info-modal-title"
-                    className="text-base font-semibold text-spectrum-text-primary"
-                  >
-                    {t.info.title}
-                  </h2>
+                  <div className="flex items-center gap-2">
+                    <h2
+                      id="info-modal-title"
+                      className="text-base font-semibold text-spectrum-text-primary"
+                    >
+                      {t.info.title}
+                    </h2>
+                    <span className="rounded-full border border-spectrum-border bg-spectrum-canvas px-2 py-0.5 text-[11px] font-medium tabular-nums text-spectrum-text-secondary">
+                      v{pkg.version}
+                    </span>
+                  </div>
                   <p className="text-xs text-spectrum-text-secondary">{t.info.developedBy}</p>
                 </div>
               </div>

@@ -1,15 +1,12 @@
 # Changelog
 
 ## [0.2.0] - 2026-12-14
-### FEAT-012: Relatório HTML Elegante do Backup (`RELATÓRIO.html`)
-- `reportHtml.ts`: gerador standalone 100% offline (Adobe Spectrum Dark + `@media print`) listando itens copiados por categoria (workspaces, presets, extensões CEP, fontes, etc.) e checklist interativo de plugins nativos, UXP e CEP com binários que precisam de instalador externo.
-- `backupEngine.ts`: geração automática de `RELATÓRIO.html` dentro da pasta do backup (`folder`) e ao lado do arquivo `.maebackup` (`archive`, além de incluído no pacote).
-- `BackupExportModal.tsx`: botão **Abrir relatório** no modal de conclusão.
-
-### FEAT-011: Compactação da UI de Backup
-- `BackupScanPage.tsx` & `CategoryCheckCard.tsx`: Passo 1 unificado (App + Versão + Perfil + caminho), legenda de selos recolhível, grid responsivo de 3 colunas alinhado por altura e barra fixa inferior (`sticky`).
-- `BackupExportModal.tsx`: painel centralizado para escolha de formato, progresso ao vivo por fase e resumo final.
-- `TopBar.tsx`: ajuste de responsividade para evitar corte do botão Info em janelas `960px+`.
+### Melhorias & Correções
+- **Relatório HTML (`RELATÓRIO.html` / `REPORT.html`):** bilíngue (`PT-BR` / `EN-US`), leitura de `moduleinfo.json` e `Info.plist`, filtro de não-plugins, agrupamento de suítes e botão **Ver detalhes técnicos**.
+- **UI Compacta & Seleção Granular:** cards de 1 linha em grid 3 colunas, tooltip nos selos, painel modal centralizado estilo lightbox com setas `←`/`→` e animação suave, lista com scroll e checkboxes individuais no Backup e na Restauração, barra fixa inferior e destino `macOS / Windows / Ambos`.
+- **Persistência & Perfis:** preservação de estado entre abas, rascunho automático em `localStorage` e opção de salvar/reaplicar perfis de backup.
+- **Correções Windows & Cross-OS:** detecção de `Documents` (incluindo OneDrive), subpasta `Settings` do Photoshop no Windows, fallback seguro de pasta de sistema, tolerância a symlinks quebrados no restore, progresso real da gravação ZIP e feedback visual ao carregar backup.
+- **Sobre o projeto:** modal de créditos/suporte com versão exibida (`v0.2.0`).
 
 ## [0.10.0] - 2026-12-11
 ### FEAT-010: Backup em Lote e Retenção de Rollbacks
