@@ -120,6 +120,10 @@ export interface NativeInventoryItem {
   kind: 'mediacore' | 'vst3' | 'au' | 'uxp';
   name: string;
   sourcePath: string;
+  displayName?: string;
+  vendor?: string;
+  bundleId?: string;
+  version?: string;
 }
 
 export interface BackupManifest {

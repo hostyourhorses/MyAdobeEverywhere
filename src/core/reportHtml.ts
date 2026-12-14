@@ -43,6 +43,7 @@ const REPORT_COPY: Record<
     bundleIdPrefix: string;
     binariesPrefix: string;
     folderPrefix: string;
+    modulesSuffix: (n: number) => string;
   }
 > = {
   'pt-BR': {
@@ -96,7 +97,8 @@ const REPORT_COPY: Record<
     },
     bundleIdPrefix: 'Bundle ID',
     binariesPrefix: 'Binários detectados',
-    folderPrefix: 'Pasta'
+    folderPrefix: 'Pasta',
+    modulesSuffix: (n: number) => `${n} módulos`
   },
   'en-US': {
     htmlLang: 'en-US',
@@ -149,7 +151,8 @@ const REPORT_COPY: Record<
     },
     bundleIdPrefix: 'Bundle ID',
     binariesPrefix: 'Detected binaries',
-    folderPrefix: 'Folder'
+    folderPrefix: 'Folder',
+    modulesSuffix: (n: number) => `${n} modules`
   }
 };
 
@@ -220,16 +223,17 @@ export function buildReportHtml(manifest: BackupManifest, lang: ReportLang = 'pt
 
   const cepWithBinaries = manifest.cepAlerts.filter((e) => e.nativeBinaries.length > 0);
 
-  // Agrupa plugins nativos e UXP pelo nome amigável para não repetir VST3 + AU do mesmo software
+  // Agrupa plugins nativos e UXP pelo nome amigável e também agrupa módulos da mesma suíte (ex.: ASAF *)
   interface GroupedManualPlugin {
     friendlyName: string;
     friendlyType: string;
+    vendor?: string;
     technicalModules: Array<{ moduleLabel: string; rawName: string; sourcePath: string }>;
   }
 
   const pluginGroupsMap = new Map<string, GroupedManualPlugin>();
   for (const item of manifest.nativeInventory) {
-    const friendlyName = toFriendlyPluginName(item.name);
+    const friendlyName = item.displayName || toFriendlyPluginName(item.name);
     const friendlyType = copy.friendlyKinds[item.kind] || 'Plugin';
     const key = `${friendlyType}::${friendlyName.toLowerCase()}`;
     const existing = pluginGroupsMap.get(key);
@@ -240,13 +244,42 @@ export function buildReportHtml(manifest: BackupManifest, lang: ReportLang = 'pt
     };
     if (existing) {
       existing.technicalModules.push(moduleInfo);
+      if (!existing.vendor && item.vendor) existing.vendor = item.vendor;
     } else {
       pluginGroupsMap.set(key, {
         friendlyName,
         friendlyType,
+        vendor: item.vendor,
         technicalModules: [moduleInfo]
       });
     }
+  }
+
+  // Segundo passe: agrupa suítes com 2+ módulos que compartilham o mesmo prefixo inicial (ex.: "ASAF ...")
+  const suiteBuckets = new Map<string, GroupedManualPlugin[]>();
+  for (const group of pluginGroupsMap.values()) {
+    const firstWord = group.friendlyName.split(/\s+/)[0] || group.friendlyName;
+    const suiteKey = `${group.friendlyType}::${firstWord.toLowerCase()}`;
+    const list = suiteBuckets.get(suiteKey) || [];
+    list.push(group);
+    suiteBuckets.set(suiteKey, list);
+  }
+
+  const consolidatedNativePlugins: GroupedManualPlugin[] = [];
+  for (const list of suiteBuckets.values()) {
+    if (list.length >= 2) {
+      const firstWord = list[0].friendlyName.split(/\s+/)[0] || list[0].friendlyName;
+      if (firstWord.length >= 3) {
+        consolidatedNativePlugins.push({
+          friendlyName: `${firstWord} (${copy.modulesSuffix(list.length)})`,
+          friendlyType: list[0].friendlyType,
+          vendor: list.find((g) => g.vendor)?.vendor,
+          technicalModules: list.flatMap((g) => g.technicalModules)
+        });
+        continue;
+      }
+    }
+    consolidatedNativePlugins.push(...list);
   }
 
   const groupedManualItems: Array<{
@@ -254,9 +287,9 @@ export function buildReportHtml(manifest: BackupManifest, lang: ReportLang = 'pt
     friendlyType: string;
     technicalDetails: string[];
   }> = [
-    ...Array.from(pluginGroupsMap.values()).map((g) => ({
+    ...consolidatedNativePlugins.map((g) => ({
       friendlyName: g.friendlyName,
-      friendlyType: g.friendlyType,
+      friendlyType: g.vendor ? `${g.friendlyType} • ${g.vendor}` : g.friendlyType,
       technicalDetails: g.technicalModules.map(
         (m) => `[${m.moduleLabel}] ${m.rawName} — ${m.sourcePath}`
       )

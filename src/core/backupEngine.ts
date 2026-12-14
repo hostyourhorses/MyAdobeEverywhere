@@ -89,6 +89,75 @@ function collectFilesFromTarget(
   return collected;
 }
 
+const PLUGIN_EXTS = new Set(['.vst3', '.component', '.plugin', '.bundle', '.aex', '.prm', '.dll', '.so', '.dylib']);
+
+function isNativePluginEntry(
+  kind: NativeInventoryItem['kind'],
+  entry: fs.Dirent
+): boolean {
+  if (kind === 'uxp') {
+    return entry.isDirectory();
+  }
+  if (entry.isDirectory()) return true;
+  if (entry.isFile()) {
+    return PLUGIN_EXTS.has(path.extname(entry.name).toLowerCase());
+  }
+  return false;
+}
+
+function readPluginBundleMetadata(
+  entryPath: string
+): Pick<NativeInventoryItem, 'displayName' | 'vendor' | 'bundleId' | 'version'> {
+  const meta: Pick<NativeInventoryItem, 'displayName' | 'vendor' | 'bundleId' | 'version'> = {};
+
+  // 1. Padrão oficial VST3 (moduleinfo.json)
+  for (const rel of ['Contents/Resources/moduleinfo.json', 'moduleinfo.json']) {
+    const jsonPath = path.join(entryPath, ...rel.split('/'));
+    if (fs.existsSync(jsonPath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as {
+          Name?: string;
+          Vendor?: string;
+          Version?: string;
+        };
+        if (parsed.Name) meta.displayName = parsed.Name.trim();
+        if (parsed.Vendor) meta.vendor = parsed.Vendor.trim();
+        if (parsed.Version) meta.version = parsed.Version.trim();
+        break;
+      } catch {
+        // Ignora JSON inválido
+      }
+    }
+  }
+
+  // 2. Bundle macOS (Contents/Info.plist XML)
+  const plistPath = path.join(entryPath, 'Contents', 'Info.plist');
+  if (fs.existsSync(plistPath)) {
+    try {
+      const raw = fs.readFileSync(plistPath, 'utf-8');
+      const map = new Map<string, string>();
+      const pairRegex = /<key>([^<]+)<\/key>\s*<string>([^<]*)<\/string>/g;
+      let match: RegExpExecArray | null;
+      while ((match = pairRegex.exec(raw)) !== null) {
+        map.set(match[1].trim(), match[2].trim());
+      }
+      if (!meta.displayName) {
+        meta.displayName = map.get('CFBundleDisplayName') || map.get('CFBundleName');
+      }
+      if (!meta.bundleId) {
+        meta.bundleId = map.get('CFBundleIdentifier');
+      }
+      if (!meta.version) {
+        meta.version = map.get('CFBundleShortVersionString') || map.get('CFBundleVersion');
+      }
+    } catch {
+      // Ignora plist binário ou inválido
+    }
+  }
+
+  return meta;
+}
+
 function buildNativeInventory(categories: CategoryScanResult[]): NativeInventoryItem[] {
   const items: NativeInventoryItem[] = [];
   for (const cat of categories) {
@@ -111,10 +180,14 @@ function buildNativeInventory(categories: CategoryScanResult[]): NativeInventory
               : 'mediacore';
       for (const entry of entries) {
         if (isIgnored(entry.name)) continue;
+        if (!isNativePluginEntry(kind, entry)) continue;
+        const sourcePath = path.join(dirPath, entry.name);
+        const metadata = entry.isDirectory() ? readPluginBundleMetadata(sourcePath) : {};
         items.push({
           kind,
           name: entry.name,
-          sourcePath: path.join(dirPath, entry.name)
+          sourcePath,
+          ...metadata
         });
       }
     }
