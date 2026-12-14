@@ -106,7 +106,12 @@ export const enUS: Dictionary = {
         : `${n} extensions with files that may not work on the other system.`,
     showPaths: 'Show checked folders',
     hidePaths: 'Hide checked folders',
-    pathsTitle: 'Checked folders'
+    pathsTitle: 'Checked folders',
+    includeCategory: 'Include category in backup',
+    itemsTitle: (n: number) => `Found items (${n})`,
+    noItems: 'No files or items found in this category.',
+    prevCategory: 'Previous category',
+    nextCategory: 'Next category'
   },
   backup: {
     sectionApp: '1. Choose the app',

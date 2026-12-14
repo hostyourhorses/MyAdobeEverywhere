@@ -67,6 +67,13 @@ export interface CepExtensionInfo {
   nativeBinaries: string[];
 }
 
+export interface CategoryEntryItem {
+  name: string;
+  path: string;
+  size: number;
+  isDirectory: boolean;
+}
+
 export interface CategoryScanResult {
   categoryId: CategoryId;
   scope: Scope;
@@ -77,6 +84,7 @@ export interface CategoryScanResult {
   totalBytes: number;
   selectedByDefault: boolean;
   cepExtensions?: CepExtensionInfo[];
+  entries?: CategoryEntryItem[];
 }
 
 export interface ScanSummary {
@@ -148,6 +156,7 @@ export interface BackupProgress {
 export interface BackupRequest {
   summary: ScanSummary;
   selectedCategories: CategoryId[];
+  excludedPaths?: string[];
   format: BackupFormat;
   destinationDir: string;
   lang?: 'pt-BR' | 'en-US';

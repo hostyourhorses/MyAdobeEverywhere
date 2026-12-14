@@ -212,4 +212,26 @@ describe('backupEngine', () => {
     expect(html).toContain('Backup Report');
     expect(html).toContain('Items copied in backup');
   });
+
+  it('respeita excludedPaths ao exportar itens individuais selecionados', async () => {
+    const home = makeTempDir();
+    const dest = makeTempDir();
+    const ctx = createFakePremiereEnv(home);
+    const layoutsDir = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas', 'Layouts');
+    fs.writeFileSync(path.join(layoutsDir, 'Audio.xml'), '<workspace>Audio</workspace>');
+
+    const summary = scanAdobeApp('premiere', ctx);
+    const wsCat = summary.categories.find((c) => c.categoryId === 'workspaces')!;
+    expect((wsCat.entries || []).length).toBe(2);
+
+    const result = await runBackup({
+      summary,
+      selectedCategories: ['workspaces'],
+      excludedPaths: [path.join(layoutsDir, 'Audio.xml')],
+      format: 'folder',
+      destinationDir: dest
+    });
+
+    expect(result.totalFiles).toBe(1);
+  });
 });

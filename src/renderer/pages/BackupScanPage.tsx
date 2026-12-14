@@ -19,6 +19,7 @@ import {
 } from '../../core/types';
 import { BackupExportModal, ExportModalMode } from '../components/BackupExportModal';
 import { CategoryCheckCard } from '../components/CategoryCheckCard';
+import { CategoryDetailModal } from '../components/CategoryDetailModal';
 import { useI18n } from '../i18n';
 import { formatBytes } from '../utils/format';
 
@@ -32,6 +33,8 @@ export const BackupScanPage: React.FC = () => {
   const [summary, setSummary] = useState<ScanSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(new Set());
+  const [excludedPaths, setExcludedPaths] = useState<Set<string>>(new Set());
+  const [inspectedIndex, setInspectedIndex] = useState<number | null>(null);
   const [backupFormat, setBackupFormat] = useState<BackupFormat>('folder');
   const [targetOs, setTargetOs] = useState<Platform | null>(null);
 
@@ -45,6 +48,8 @@ export const BackupScanPage: React.FC = () => {
 
   const applySummary = (data: ScanSummary) => {
     setSummary(data);
+    setExcludedPaths(new Set());
+    setInspectedIndex(null);
     setTargetOs((prev) => prev ?? (data.platform === 'darwin' ? 'win32' : 'darwin'));
     const defaults = new Set<CategoryId>(
       data.categories.filter((c) => c.selectedByDefault).map((c) => c.categoryId)
@@ -95,6 +100,7 @@ export const BackupScanPage: React.FC = () => {
       const result = await window.maeApi.runBackup({
         summary,
         selectedCategories: Array.from(selectedCategories),
+        excludedPaths: Array.from(excludedPaths),
         format: backupFormat,
         destinationDir,
         lang
@@ -173,19 +179,43 @@ export const BackupScanPage: React.FC = () => {
     setSelectedCategories(new Set());
   };
 
+  const toggleEntryExcluded = (entryPath: string) => {
+    setExcludedPaths((prev) => {
+      const next = new Set(prev);
+      if (next.has(entryPath)) next.delete(entryPath);
+      else next.add(entryPath);
+      return next;
+    });
+  };
+
+  const setEntriesExcluded = (paths: string[], exclude: boolean) => {
+    setExcludedPaths((prev) => {
+      const next = new Set(prev);
+      for (const p of paths) {
+        if (exclude) next.add(p);
+        else next.delete(p);
+      }
+      return next;
+    });
+  };
+
   const totals = useMemo(() => {
     if (!summary) return { files: 0, bytes: 0 };
     return summary.categories.reduce(
       (acc, cat) => {
         if (!selectedCategories.has(cat.categoryId)) return acc;
+        const excludedBytes = (cat.entries || []).reduce(
+          (sum, e) => (excludedPaths.has(e.path) ? sum + e.size : sum),
+          0
+        );
         return {
           files: acc.files + cat.fileCount,
-          bytes: acc.bytes + cat.totalBytes
+          bytes: acc.bytes + Math.max(0, cat.totalBytes - excludedBytes)
         };
       },
       { files: 0, bytes: 0 }
     );
-  }, [summary, selectedCategories]);
+  }, [summary, selectedCategories, excludedPaths]);
 
   const activeInstallation = summary?.installations.find(
     (i) => i.version === summary.activeVersion
@@ -417,7 +447,7 @@ export const BackupScanPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {summary.categories.map((cat) => (
+                {summary.categories.map((cat, idx) => (
                   <CategoryCheckCard
                     key={cat.categoryId}
                     category={cat}
@@ -426,7 +456,7 @@ export const BackupScanPage: React.FC = () => {
                       targetOs === summary.platform ? 'portable' : undefined
                     }
                     onToggle={toggleCategory}
-                    onOpenPath={(p) => void window.maeApi.openPath(p)}
+                    onInspect={() => setInspectedIndex(idx)}
                   />
                 ))}
               </div>
@@ -478,6 +508,22 @@ export const BackupScanPage: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Painel centralizado de detalhes da categoria (navegável com setas) */}
+      {summary && (
+        <CategoryDetailModal
+          categories={summary.categories}
+          activeIndex={inspectedIndex}
+          selectedCategories={selectedCategories}
+          excludedPaths={excludedPaths}
+          sameOs={targetOs === summary.platform}
+          onSelectIndex={setInspectedIndex}
+          onToggleCategory={toggleCategory}
+          onToggleEntry={toggleEntryExcluded}
+          onSetEntriesExcluded={setEntriesExcluded}
+          onOpenPath={(p) => void window.maeApi.openPath(p)}
+        />
       )}
 
       {/* Passo 3: Painel centralizado de formato, progresso e resultado */}

@@ -233,11 +233,23 @@ function makeTimestampTag(): string {
   return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 }
 
+function isPathExcluded(filePath: string, excludedSet: Set<string>): boolean {
+  if (excludedSet.size === 0) return false;
+  if (excludedSet.has(filePath)) return true;
+  for (const excluded of excludedSet) {
+    if (filePath.startsWith(excluded + path.sep) || filePath.startsWith(excluded + '/')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function runBackup(
   request: BackupRequest,
   onProgress?: (progress: BackupProgress) => void
 ): Promise<BackupResult> {
   const selectedSet = new Set(request.selectedCategories);
+  const excludedSet = new Set(request.excludedPaths || []);
   const selectedCats = request.summary.categories.filter((c) => selectedSet.has(c.categoryId));
 
   onProgress?.({ phase: 'collecting', current: 0, total: selectedCats.length });
@@ -259,6 +271,7 @@ export async function runBackup(
       const baseFolder = path.posix.join('files', cat.categoryId, `${idx}_${path.basename(targetPath)}`);
       const found = collectFilesFromTarget(targetPath, baseFolder, allowedExts);
       for (const f of found) {
+        if (isPathExcluded(f.sourcePath, excludedSet)) continue;
         rawFiles.push({
           category: cat.categoryId,
           scope: cat.scope,
@@ -289,9 +302,12 @@ export async function runBackup(
     }
   }
 
-  const cepAlerts: CepExtensionInfo[] =
-    selectedCats.find((c) => c.categoryId === 'cep-extensions')?.cepExtensions || [];
-  const nativeInventory = buildNativeInventory(selectedCats);
+  const cepAlerts: CepExtensionInfo[] = (
+    selectedCats.find((c) => c.categoryId === 'cep-extensions')?.cepExtensions || []
+  ).filter((ext) => !isPathExcluded(ext.path, excludedSet));
+  const nativeInventory = buildNativeInventory(selectedCats).filter(
+    (item) => !isPathExcluded(item.sourcePath, excludedSet)
+  );
 
   const manifest: BackupManifest = {
     schemaVersion: '1.0',

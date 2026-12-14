@@ -12,6 +12,7 @@ import {
   AdobeAppId,
   AppInstallation,
   AppProfile,
+  CategoryEntryItem,
   CategoryScanResult,
   CepExtensionInfo,
   OsContext,
@@ -244,6 +245,68 @@ export function discoverInstallations(
   return installations.sort((a, b) => b.majorVersion - a.majorVersion || b.version.localeCompare(a.version));
 }
 
+function collectCategoryEntries(
+  targetPath: string,
+  allowedExts?: Set<string>
+): CategoryEntryItem[] {
+  let stat: fs.Stats;
+  try {
+    stat = fs.lstatSync(targetPath);
+  } catch {
+    return [];
+  }
+  if (stat.isSymbolicLink()) return [];
+  if (stat.isFile()) {
+    const base = path.basename(targetPath);
+    if (isIgnoredEntry(base)) return [];
+    if (allowedExts && !allowedExts.has(path.extname(base).toLowerCase())) return [];
+    return [{ name: base, path: targetPath, size: stat.size, isDirectory: false }];
+  }
+  if (!stat.isDirectory()) return [];
+
+  let children: fs.Dirent[];
+  try {
+    children = fs.readdirSync(targetPath, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+
+  const items: CategoryEntryItem[] = [];
+  for (const child of children) {
+    if (isIgnoredEntry(child.name) || child.isSymbolicLink()) continue;
+    const full = path.join(targetPath, child.name);
+    if (child.isFile()) {
+      if (allowedExts && !allowedExts.has(path.extname(child.name).toLowerCase())) continue;
+      try {
+        items.push({
+          name: child.name,
+          path: full,
+          size: fs.statSync(full).size,
+          isDirectory: false
+        });
+      } catch {
+        // Ignora arquivo inacessível
+      }
+    } else if (child.isDirectory()) {
+      const sub = walkStats(full, allowedExts);
+      if (
+        sub.fileCount > 0 ||
+        child.name.endsWith('.vst3') ||
+        child.name.endsWith('.component') ||
+        child.name.endsWith('.plugin')
+      ) {
+        items.push({
+          name: child.name,
+          path: full,
+          size: sub.totalBytes,
+          isDirectory: true
+        });
+      }
+    }
+  }
+  return items;
+}
+
 export function scanProfileCategories(
   adapter: AdobeAppAdapter,
   ctx: OsContext,
@@ -259,6 +322,7 @@ export function scanProfileCategories(
     const existingPaths: string[] = [];
     let hasSystemPaths = false;
     const cepExtensions: CepExtensionInfo[] = [];
+    const entries: CategoryEntryItem[] = [];
 
     for (const target of targets) {
       if (target.scope === 'system') hasSystemPaths = true;
@@ -270,10 +334,23 @@ export function scanProfileCategories(
       totalBytes += stats.totalBytes;
 
       if (cat.id === 'cep-extensions' && target.kind === 'dir') {
-        cepExtensions.push(...scanCepExtensionsDir(target.path, target.scope));
+        const scannedCeps = scanCepExtensionsDir(target.path, target.scope);
+        cepExtensions.push(...scannedCeps);
+        for (const ext of scannedCeps) {
+          const extStats = walkStats(ext.path);
+          entries.push({
+            name: ext.version ? `${ext.name} (v${ext.version})` : ext.name,
+            path: ext.path,
+            size: extStats.totalBytes,
+            isDirectory: true
+          });
+        }
+      } else {
+        entries.push(...collectCategoryEntries(target.path, allowedExts));
       }
     }
 
+    entries.sort((a, b) => a.name.localeCompare(b.name));
     const scope: Scope = targets.every((t) => t.scope === 'system') ? 'system' : 'user';
 
     return {
@@ -285,7 +362,8 @@ export function scanProfileCategories(
       fileCount,
       totalBytes,
       selectedByDefault: cat.selectedByDefault,
-      cepExtensions: cat.id === 'cep-extensions' ? cepExtensions : undefined
+      cepExtensions: cat.id === 'cep-extensions' ? cepExtensions : undefined,
+      entries
     };
   });
 }

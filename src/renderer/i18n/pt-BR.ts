@@ -105,7 +105,12 @@ export const ptBR = {
         : `${n} extensões com arquivos que podem não funcionar no outro sistema.`,
     showPaths: 'Mostrar pastas verificadas',
     hidePaths: 'Ocultar pastas verificadas',
-    pathsTitle: 'Pastas verificadas'
+    pathsTitle: 'Pastas verificadas',
+    includeCategory: 'Incluir categoria no backup',
+    itemsTitle: (n: number) => `Itens encontrados (${n})`,
+    noItems: 'Nenhum arquivo ou item encontrado nesta categoria.',
+    prevCategory: 'Categoria anterior',
+    nextCategory: 'Próxima categoria'
   },
   backup: {
     sectionApp: '1. Escolha o app',
