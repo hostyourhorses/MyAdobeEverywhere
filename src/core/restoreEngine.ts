@@ -141,14 +141,33 @@ export async function loadAndValidateBackup(sourcePath: string): Promise<LoadedB
   };
 }
 
+function isDirWritableOrCreatable(targetDir: string): boolean {
+  let current = targetDir;
+  while (current && !fs.existsSync(current)) {
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  try {
+    fs.accessSync(current, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function resolveTargetFilePath(
   entryRelativePath: string,
-  categoryTargets: Array<{ path: string; kind: 'dir' | 'file' }>
+  entryScope: 'user' | 'system',
+  categoryTargets: Array<{ path: string; scope: 'user' | 'system'; kind: 'dir' | 'file' }>,
+  targetCtx: OsContext
 ): string | null {
+  const pathLib = targetCtx.platform === 'win32' ? path.win32 : path.posix;
+
   // Se houver target de arquivo exato com o mesmo nome (ex.: Adobe Premiere Pro Prefs ou .prfpset), casa direto
   const base = path.posix.basename(entryRelativePath).replace(/^\d+_/, '');
   const exactFileTarget = categoryTargets.find(
-    (t) => t.kind === 'file' && path.basename(t.path) === base
+    (t) => t.kind === 'file' && pathLib.basename(t.path) === base
   );
   if (exactFileTarget) {
     return exactFileTarget.path;
@@ -159,14 +178,28 @@ function resolveTargetFilePath(
   if (parts.length < 3) return null;
   const idxPart = parts[2];
   const idx = Number(idxPart.split('_')[0]);
-  const targetSpec = categoryTargets[idx] || categoryTargets[0];
+
+  const userTarget = categoryTargets.find((t) => t.kind === 'dir' && t.scope === 'user');
+  let targetSpec = categoryTargets[idx] || userTarget || categoryTargets[0];
   if (!targetSpec) return null;
+
+  // Em cross-OS (ex.: Win -> Mac), preserva escopo do usuário ou faz fallback se pasta do sistema não tiver permissão de escrita
+  if (entryScope === 'user' && targetSpec.scope === 'system' && userTarget) {
+    targetSpec = userTarget;
+  } else if (
+    targetSpec.scope === 'system' &&
+    userTarget &&
+    targetCtx.platform === (process.platform === 'win32' ? 'win32' : 'darwin') &&
+    !isDirWritableOrCreatable(targetSpec.path)
+  ) {
+    targetSpec = userTarget;
+  }
 
   if (targetSpec.kind === 'file') {
     return targetSpec.path;
   }
   const subParts = parts.slice(3);
-  return path.join(targetSpec.path, ...subParts);
+  return pathLib.join(targetSpec.path, ...subParts);
 }
 
 export function buildRestorePlan(
@@ -179,8 +212,17 @@ export function buildRestorePlan(
     throw new Error(`Aplicativo não suportado: ${loaded.manifest.appId}`);
   }
 
+  const pathLib = targetCtx.platform === 'win32' ? path.win32 : path.posix;
   const root = adapter.getInstallationsRoot(targetCtx);
-  const profilePath = path.join(root, request.targetVersion, request.targetProfileName);
+  const versionDir = pathLib.join(root, request.targetVersion);
+  let profilePath: string;
+  if (request.targetProfileName === 'Default') {
+    const nestedSettings = pathLib.join(versionDir, `${request.targetVersion} Settings`);
+    profilePath =
+      targetCtx.platform === 'win32' && fs.existsSync(nestedSettings) ? nestedSettings : versionDir;
+  } else {
+    profilePath = pathLib.join(versionDir, request.targetProfileName);
+  }
   const categories = adapter.getCategories();
   const selectedSet = new Set(request.selectedCategories);
   const isCrossOs = loaded.manifest.sourceOs !== targetCtx.platform;
@@ -205,11 +247,11 @@ export function buildRestorePlan(
     }
 
     const targets = catDef.resolveTargets(targetCtx, request.targetVersion, profilePath);
-    const targetPath = resolveTargetFilePath(file.relativePath, targets);
+    const targetPath = resolveTargetFilePath(file.relativePath, file.scope, targets, targetCtx);
     if (!targetPath) continue;
 
     const isKys = file.relativePath.toLowerCase().endsWith('.kys');
-    const isPrefs = path.basename(targetPath) === 'Adobe Premiere Pro Prefs';
+    const isPrefs = pathLib.basename(targetPath) === 'Adobe Premiere Pro Prefs';
 
     if (isCrossOs && isPrefs) {
       items.push({
@@ -318,45 +360,53 @@ export function executeRestore(
     }
 
     const srcFile = path.join(backupRoot, ...item.relativePath.split('/'));
-    fs.mkdirSync(path.dirname(item.targetPath), { recursive: true });
-    snapshotFile(item.targetPath, idx);
+    try {
+      fs.mkdirSync(path.dirname(item.targetPath), { recursive: true });
+      snapshotFile(item.targetPath, idx);
 
-    if (item.action === 'convert' && path.basename(item.targetPath) === 'Adobe Premiere Pro Prefs') {
-      const srcXml = fs.readFileSync(srcFile, 'utf-8');
-      const extracted = extractLabelPrefs(srcXml);
-      if (fs.existsSync(item.targetPath)) {
-        const destXml = fs.readFileSync(item.targetPath, 'utf-8');
-        fs.writeFileSync(item.targetPath, injectLabelPrefs(destXml, extracted), 'utf-8');
-      } else {
-        fs.copyFileSync(srcFile, item.targetPath);
+      if (item.action === 'convert' && path.basename(item.targetPath) === 'Adobe Premiere Pro Prefs') {
+        const srcXml = fs.readFileSync(srcFile, 'utf-8');
+        const extracted = extractLabelPrefs(srcXml);
+        if (fs.existsSync(item.targetPath)) {
+          const destXml = fs.readFileSync(item.targetPath, 'utf-8');
+          fs.writeFileSync(item.targetPath, injectLabelPrefs(destXml, extracted), 'utf-8');
+        } else {
+          fs.copyFileSync(srcFile, item.targetPath);
+        }
+        convertedCount++;
+        appliedCount++;
+        totalBytes += fs.statSync(item.targetPath).size;
+        return;
       }
-      convertedCount++;
+
+      if (item.action === 'convert' && item.relativePath.toLowerCase().endsWith('.kys')) {
+        const srcXml = fs.readFileSync(srcFile, 'utf-8');
+        const originalDir = path.join(path.dirname(item.targetPath), '_original');
+        fs.mkdirSync(originalDir, { recursive: true });
+        fs.copyFileSync(srcFile, path.join(originalDir, path.basename(item.targetPath)));
+
+        const converted = convertKysXml(srcXml, {
+          sourceOs: plan.sourceOs,
+          targetOs: plan.targetOs
+        });
+        warnings.push(...converted.warnings);
+        fs.writeFileSync(item.targetPath, converted.xml, 'utf-8');
+        convertedCount++;
+        appliedCount++;
+        totalBytes += fs.statSync(item.targetPath).size;
+        return;
+      }
+
+      fs.copyFileSync(srcFile, item.targetPath);
       appliedCount++;
       totalBytes += fs.statSync(item.targetPath).size;
-      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code || 'ERR';
+      warnings.push(
+        `Item ignorado (${code} — link simbólico inválido ou sem permissão): ${item.targetPath}`
+      );
+      skippedCount++;
     }
-
-    if (item.action === 'convert' && item.relativePath.toLowerCase().endsWith('.kys')) {
-      const srcXml = fs.readFileSync(srcFile, 'utf-8');
-      const originalDir = path.join(path.dirname(item.targetPath), '_original');
-      fs.mkdirSync(originalDir, { recursive: true });
-      fs.copyFileSync(srcFile, path.join(originalDir, path.basename(item.targetPath)));
-
-      const converted = convertKysXml(srcXml, {
-        sourceOs: plan.sourceOs,
-        targetOs: plan.targetOs
-      });
-      warnings.push(...converted.warnings);
-      fs.writeFileSync(item.targetPath, converted.xml, 'utf-8');
-      convertedCount++;
-      appliedCount++;
-      totalBytes += fs.statSync(item.targetPath).size;
-      return;
-    }
-
-    fs.copyFileSync(srcFile, item.targetPath);
-    appliedCount++;
-    totalBytes += fs.statSync(item.targetPath).size;
   });
 
   const record: RollbackRecord = {

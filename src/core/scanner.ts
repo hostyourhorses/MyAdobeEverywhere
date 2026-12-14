@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 import { getAdobeAppAdapter } from './appRegistry';
@@ -29,9 +30,13 @@ const xmlParser = new XMLParser({
 
 export function createDefaultOsContext(): OsContext {
   const platform = process.platform === 'win32' ? 'win32' : 'darwin';
+  const homeDir =
+    platform === 'win32'
+      ? process.env.USERPROFILE || os.homedir()
+      : process.env.HOME || os.homedir();
   return {
     platform,
-    homeDir: process.env.HOME || process.env.USERPROFILE || '',
+    homeDir,
     env: process.env
   };
 }
@@ -196,7 +201,13 @@ function discoverProfiles(versionDir: string, version: string): AppProfile[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 
   if (found.length === 0) {
-    return [{ name: 'Default', version, path: versionDir }];
+    // No Windows, Photoshop aninha em "<version>/<version> Settings"
+    const nestedSettings = entries.find(
+      (entry) =>
+        entry.isDirectory() && entry.name.toLowerCase() === `${version.toLowerCase()} settings`
+    );
+    const defaultPath = nestedSettings ? path.join(versionDir, nestedSettings.name) : versionDir;
+    return [{ name: 'Default', version, path: defaultPath }];
   }
   return found;
 }

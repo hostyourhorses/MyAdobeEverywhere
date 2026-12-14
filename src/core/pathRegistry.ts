@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { CategoryDefinition, OsContext } from './types';
 
@@ -18,16 +19,43 @@ function getUserAppData(ctx: OsContext): string {
   return path.posix.join(ctx.homeDir, 'Library', 'Application Support');
 }
 
-function getDocumentsDir(ctx: OsContext): string {
+export function resolveDocumentsDir(ctx: OsContext): string {
+  if (ctx.documentsDir && ctx.documentsDir.trim().length > 0) {
+    return ctx.documentsDir;
+  }
   if (ctx.platform === 'win32') {
     const userProfile = getWinEnv(ctx, 'USERPROFILE', []);
-    return path.win32.join(userProfile, 'Documents');
+    const standardDocs = path.win32.join(userProfile, 'Documents');
+
+    // Se a pasta padrão já contém Adobe, usa imediatamente
+    if (fs.existsSync(path.win32.join(standardDocs, 'Adobe'))) {
+      return standardDocs;
+    }
+
+    // No Windows 10/11 com OneDrive ativo, Documentos frequentemente fica em OneDrive\Documents
+    const oneDriveRoots = [
+      ctx.env.OneDrive,
+      ctx.env.OneDriveConsumer,
+      ctx.env.OneDriveCommercial,
+      path.win32.join(userProfile, 'OneDrive')
+    ].filter((v): v is string => Boolean(v && v.trim().length > 0));
+
+    for (const root of oneDriveRoots) {
+      for (const docsName of ['Documents', 'Documentos']) {
+        const candidate = path.win32.join(root, docsName);
+        if (fs.existsSync(path.win32.join(candidate, 'Adobe'))) {
+          return candidate;
+        }
+      }
+    }
+
+    return standardDocs;
   }
   return path.posix.join(ctx.homeDir, 'Documents');
 }
 
 export function getPremiereInstallationsRoot(ctx: OsContext): string {
-  return p(ctx).join(getDocumentsDir(ctx), 'Adobe', 'Premiere Pro');
+  return p(ctx).join(resolveDocumentsDir(ctx), 'Adobe', 'Premiere Pro');
 }
 
 export function getPremiereCategories(): CategoryDefinition[] {
@@ -137,7 +165,7 @@ export function getPremiereCategories(): CategoryDefinition[] {
       selectedByDefault: true,
       resolveTargets: (ctx, _version, profilePath) => [
         {
-          path: p(ctx).join(getDocumentsDir(ctx), 'Adobe', 'Common', 'Assets', 'Label Color Presets'),
+          path: p(ctx).join(resolveDocumentsDir(ctx), 'Adobe', 'Common', 'Assets', 'Label Color Presets'),
           scope: 'user',
           kind: 'dir'
         },

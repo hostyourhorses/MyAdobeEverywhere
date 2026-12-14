@@ -73,4 +73,16 @@ describe('pathRegistry & premiereAdapter', () => {
     expect(nativePlugins.compatibility).toBe('inventory-only');
     expect(nativePlugins.resolveTargets(macCtx, '26.0', profileMac).length).toBe(3);
   });
+
+  it('usa documentsDir (ex.: OneDrive no Windows via Electron) para descobrir Premiere Pro', () => {
+    const winOneDriveCtx: OsContext = {
+      platform: 'win32',
+      homeDir: 'C:\\Users\\Lucas',
+      documentsDir: 'C:\\Users\\Lucas\\OneDrive\\Documents',
+      env: { USERPROFILE: 'C:\\Users\\Lucas' }
+    };
+    expect(getPremiereInstallationsRoot(winOneDriveCtx)).toBe(
+      'C:\\Users\\Lucas\\OneDrive\\Documents\\Adobe\\Premiere Pro'
+    );
+  });
 });

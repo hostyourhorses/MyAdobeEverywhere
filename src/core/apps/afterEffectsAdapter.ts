@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { registerAdobeApp } from '../appRegistry';
+import { resolveDocumentsDir } from '../pathRegistry';
 import { AdobeAppAdapter, CategoryDefinition, OsContext } from '../types';
 
 function p(ctx: OsContext) {
@@ -12,14 +13,6 @@ function getAfterEffectsRoot(ctx: OsContext): string {
     return path.win32.join(appData, 'Adobe', 'After Effects');
   }
   return path.posix.join(ctx.homeDir, 'Library', 'Preferences', 'Adobe', 'After Effects');
-}
-
-function getDocumentsDir(ctx: OsContext): string {
-  if (ctx.platform === 'win32') {
-    const userProfile = ctx.env.USERPROFILE || ctx.homeDir;
-    return path.win32.join(userProfile, 'Documents');
-  }
-  return path.posix.join(ctx.homeDir, 'Documents');
 }
 
 function getAfterEffectsCategories(): CategoryDefinition[] {
@@ -46,7 +39,7 @@ function getAfterEffectsCategories(): CategoryDefinition[] {
       selectedByDefault: true,
       resolveTargets: (ctx, version) => [
         {
-          path: p(ctx).join(getDocumentsDir(ctx), 'Adobe', `After Effects ${version}`, 'User Presets'),
+          path: p(ctx).join(resolveDocumentsDir(ctx), 'Adobe', `After Effects ${version}`, 'User Presets'),
           scope: 'user',
           kind: 'dir'
         }

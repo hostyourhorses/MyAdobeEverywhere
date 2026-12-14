@@ -27,6 +27,7 @@ export type CompatibilityStatus =
 export interface OsContext {
   platform: Platform;
   homeDir: string;
+  documentsDir?: string;
   env: Record<string, string | undefined>;
 }
 

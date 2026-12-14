@@ -215,4 +215,61 @@ describe('restoreEngine', () => {
     expect(listRollbacks(rollbacksDir).map((r) => r.id)).toEqual(['snap-3', 'snap-2']);
     expect(getRollbacksTotalBytes(rollbacksDir)).toBe(500);
   });
+
+  it('ignora symlink quebrado no destino sem derrubar a restauracao e registra aviso', async () => {
+    const srcHome = makeTempDir();
+    const dstHome = makeTempDir();
+    const backupDest = makeTempDir();
+    const rollbacksDir = makeTempDir();
+
+    const srcProfile = path.join(srcHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas');
+    fs.mkdirSync(path.join(srcProfile, 'Layouts'), { recursive: true });
+    fs.writeFileSync(path.join(srcProfile, 'Layouts', 'Ok.xml'), '<ok/>');
+
+    const srcCep = path.join(srcHome, 'Library', 'Application Support', 'Adobe', 'CEP', 'extensions', 'ext.broken', 'sub');
+    fs.mkdirSync(srcCep, { recursive: true });
+    fs.writeFileSync(path.join(srcCep, 'file.txt'), 'hello');
+
+    const srcCtx: OsContext = { platform: 'darwin', homeDir: srcHome, env: {} };
+    const summary = scanAdobeApp('premiere', srcCtx);
+    // Isola o teste apenas nos arquivos dentro de srcHome (ignora /Library real da máquina de teste)
+    summary.categories = summary.categories.map((cat) =>
+      cat.categoryId === 'cep-extensions'
+        ? { ...cat, paths: cat.paths.filter((p) => p.startsWith(srcHome)) }
+        : cat
+    );
+    const backup = await runBackup({
+      summary,
+      selectedCategories: ['workspaces', 'cep-extensions'],
+      format: 'folder',
+      destinationDir: backupDest
+    });
+
+    // Cria symlink quebrado no destino para ext.broken
+    const dstCepParent = path.join(dstHome, 'Library', 'Application Support', 'Adobe', 'CEP', 'extensions');
+    fs.mkdirSync(dstCepParent, { recursive: true });
+    fs.symlinkSync(path.join(dstHome, 'nao-existe-alvo'), path.join(dstCepParent, 'ext.broken'));
+
+    const loaded = await loadAndValidateBackup(backup.outputPath);
+    const dstCtx: OsContext = { platform: 'darwin', homeDir: dstHome, env: {} };
+    const plan = buildRestorePlan(
+      loaded,
+      {
+        selectedCategories: ['workspaces', 'cep-extensions'],
+        targetVersion: '26.0',
+        targetProfileName: 'Profile-Lucas',
+        convertKys: false,
+        mode: 'merge'
+      },
+      dstCtx
+    );
+
+    const res = executeRestore(loaded, plan, rollbacksDir);
+    expect(res.appliedCount).toBe(1);
+    expect(res.skippedCount).toBe(1);
+    expect(res.warnings.some((w) => w.includes('ext.broken'))).toBe(true);
+    expect(
+      fs.existsSync(path.join(dstHome, 'Documents', 'Adobe', 'Premiere Pro', '26.0', 'Profile-Lucas', 'Layouts', 'Ok.xml'))
+    ).toBe(true);
+  });
 });

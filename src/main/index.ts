@@ -28,9 +28,30 @@ import {
   BackupRequest,
   BatchBackupRequest,
   LoadedBackup,
+  OsContext,
   RestorePlan,
   RestoreRequest
 } from '../core/types';
+
+function createElectronOsContext(): OsContext {
+  const base = createDefaultOsContext();
+  let documentsDir: string | undefined;
+  let appDataDir: string | undefined;
+  let homeDir = base.homeDir;
+  try {
+    documentsDir = app.getPath('documents');
+    appDataDir = app.getPath('appData');
+    if (!homeDir) homeDir = app.getPath('home');
+  } catch {
+    // Fallback para createDefaultOsContext fora do ciclo Electron
+  }
+  return {
+    ...base,
+    homeDir,
+    documentsDir,
+    env: appDataDir && !base.env.APPDATA ? { ...base.env, APPDATA: appDataDir } : base.env
+  };
+}
 
 interface MaeSettings {
   maxRollbacks: number;
@@ -110,7 +131,7 @@ function registerIpcHandlers(): void {
   ipcMain.handle(
     'mae:scan-app',
     (_event, args: { appId: AdobeAppId; version?: string; profileName?: string }) => {
-      return scanAdobeApp(args.appId, createDefaultOsContext(), args.version, args.profileName);
+      return scanAdobeApp(args.appId, createElectronOsContext(), args.version, args.profileName);
     }
   );
 
@@ -122,7 +143,7 @@ function registerIpcHandlers(): void {
     if (result.canceled || result.filePaths.length === 0) {
       return null;
     }
-    return scanManualProfileFolder(args.appId, result.filePaths[0], createDefaultOsContext());
+    return scanManualProfileFolder(args.appId, result.filePaths[0], createElectronOsContext());
   });
 
   ipcMain.handle('mae:select-backup-destination', async () => {
@@ -169,7 +190,7 @@ function registerIpcHandlers(): void {
   ipcMain.handle(
     'mae:build-restore-plan',
     (_event, args: { loaded: LoadedBackup; request: RestoreRequest }) => {
-      return buildRestorePlan(args.loaded, args.request, createDefaultOsContext());
+      return buildRestorePlan(args.loaded, args.request, createElectronOsContext());
     }
   );
 
