@@ -305,6 +305,48 @@ export const RestorePage: React.FC<RestorePageProps> = ({
     return counts;
   }, [plan]);
 
+  const groupedPlanItems = useMemo(() => {
+    if (!plan) return [];
+    const groups = new Map<
+      string,
+      {
+        key: string;
+        category: CategoryId;
+        groupName: string;
+        items: Array<{ label: string; targetPath: string; action: RestoreActionKind }>;
+        actions: Map<RestoreActionKind, number>;
+      }
+    >();
+
+    for (const item of plan.items) {
+      const parts = item.relativePath.split('/');
+      const groupName = parts.length >= 5 ? parts[3] : '';
+      const key = `${item.category}::${groupName}`;
+      const shortLabel =
+        parts.length >= 5
+          ? parts.slice(4).join('/')
+          : parts.length >= 4
+            ? parts.slice(3).join('/')
+            : item.relativePath;
+
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          key,
+          category: item.category,
+          groupName,
+          items: [],
+          actions: new Map()
+        };
+        groups.set(key, group);
+      }
+      group.items.push({ label: shortLabel, targetPath: item.targetPath, action: item.action });
+      group.actions.set(item.action, (group.actions.get(item.action) || 0) + 1);
+    }
+
+    return Array.from(groups.values());
+  }, [plan]);
+
   const currentStep = result ? 3 : plan ? 2 : loaded ? 1 : 0;
   const canPreview = Boolean(loaded && targetVersion && targetProfileName && selectedCategories.size > 0);
   const canApply = Boolean(plan && !busy && runningProcesses.length === 0);
@@ -625,13 +667,58 @@ export const RestorePage: React.FC<RestorePageProps> = ({
                   <summary className="cursor-pointer font-medium text-spectrum-text-primary">
                     {t.restore.fullList}
                   </summary>
-                  <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto font-mono text-[11px]">
-                    {plan.items.map((item, idx) => (
-                      <li key={`${item.relativePath}-${idx}`}>
-                        [{t.restore.actions[item.action]}] {item.relativePath}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-2 max-h-60 space-y-1.5 overflow-y-auto pr-1">
+                    {groupedPlanItems.map((group) => {
+                      const catTitle = t.categories[group.category].name;
+                      const headerTitle = group.groupName
+                        ? `${catTitle} • ${group.groupName}`
+                        : catTitle;
+                      const previewItems = group.items.slice(0, 80);
+                      const extraCount = group.items.length - previewItems.length;
+                      return (
+                        <details
+                          key={group.key}
+                          className="rounded-md border border-spectrum-border bg-spectrum-canvas/70 px-2.5 py-1.5"
+                        >
+                          <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-xs font-semibold text-spectrum-text-primary">
+                            <span>{headerTitle}</span>
+                            <span className="flex flex-wrap items-center gap-1.5 text-[11px] font-normal tabular-nums text-spectrum-text-secondary">
+                              <span>{t.common.files(group.items.length)}</span>
+                              {ACTION_ORDER.map((act) => {
+                                const c = group.actions.get(act) || 0;
+                                if (c === 0) return null;
+                                return (
+                                  <span
+                                    key={act}
+                                    className="rounded-full border border-spectrum-border bg-spectrum-surface px-2 py-0.5 text-[10px]"
+                                  >
+                                    {c} {t.restore.actions[act]}
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          </summary>
+                          <ul className="mt-2 space-y-1 border-t border-spectrum-border/60 pt-2 pl-3 font-mono text-[11px]">
+                            {previewItems.map((entry, idx) => (
+                              <li key={`${entry.label}-${idx}`} className="flex flex-wrap items-baseline justify-between gap-2">
+                                <span className="text-spectrum-text-primary">
+                                  - {entry.label}
+                                </span>
+                                <span className="truncate text-[10px] text-spectrum-text-muted" title={entry.targetPath}>
+                                  [{t.restore.actions[entry.action]}] {entry.targetPath}
+                                </span>
+                              </li>
+                            ))}
+                            {extraCount > 0 && (
+                              <li className="text-spectrum-text-muted">
+                                … +{extraCount} arquivo(s)
+                              </li>
+                            )}
+                          </ul>
+                        </details>
+                      );
+                    })}
+                  </div>
                 </details>
               </div>
             )}
