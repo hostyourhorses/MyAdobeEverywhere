@@ -20,6 +20,7 @@ import {
   CepExtensionInfo,
   NativeInventoryItem
 } from './types';
+import { buildReportHtml } from './reportHtml';
 
 const IGNORED_NAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini', '__macosx']);
 const FONT_EXTS = new Set(['.ttf', '.otf', '.ttc']);
@@ -227,6 +228,7 @@ export async function runBackup(
   };
 
   const reportContent = buildReportMarkdown(manifest);
+  const reportHtmlContent = buildReportHtml(manifest);
   const manifestJson = JSON.stringify(manifest, null, 2);
   const baseName = `MAe-Backup-${manifest.appId}-${manifest.premiereVersion}-${makeTimestampTag()}`;
   const totalBytes = hashedEntries.reduce((acc, f) => acc + f.size, 0);
@@ -252,8 +254,10 @@ export async function runBackup(
 
     const manifestPath = path.join(outputDir, 'manifest.json');
     const reportPath = path.join(outputDir, 'REPORT.md');
+    const reportHtmlPath = path.join(outputDir, 'RELATÓRIO.html');
     fs.writeFileSync(manifestPath, manifestJson, 'utf-8');
     fs.writeFileSync(reportPath, reportContent, 'utf-8');
+    fs.writeFileSync(reportHtmlPath, reportHtmlContent, 'utf-8');
 
     onProgress?.({ phase: 'done', current: hashedEntries.length, total: hashedEntries.length });
 
@@ -262,6 +266,7 @@ export async function runBackup(
       outputPath: outputDir,
       manifestPath,
       reportPath,
+      reportHtmlPath,
       totalFiles: hashedEntries.length,
       totalBytes
     };
@@ -280,6 +285,7 @@ export async function runBackup(
     archive.pipe(output);
     archive.append(manifestJson, { name: 'manifest.json' });
     archive.append(reportContent, { name: 'REPORT.md' });
+    archive.append(reportHtmlContent, { name: 'RELATÓRIO.html' });
 
     hashedEntries.forEach((entry, idx) => {
       onProgress?.({
@@ -294,6 +300,13 @@ export async function runBackup(
     void archive.finalize();
   });
 
+  // Exporta RELATÓRIO.html ao lado do .maebackup (evita sobrescrever se já houver outro na mesma pasta)
+  const defaultHtmlPath = path.join(request.destinationDir, 'RELATÓRIO.html');
+  const reportHtmlPath = fs.existsSync(defaultHtmlPath)
+    ? path.join(request.destinationDir, `${baseName}-RELATÓRIO.html`)
+    : defaultHtmlPath;
+  fs.writeFileSync(reportHtmlPath, reportHtmlContent, 'utf-8');
+
   onProgress?.({ phase: 'done', current: hashedEntries.length, total: hashedEntries.length });
 
   return {
@@ -301,6 +314,7 @@ export async function runBackup(
     outputPath: archivePath,
     manifestPath: 'manifest.json',
     reportPath: 'REPORT.md',
+    reportHtmlPath,
     totalFiles: hashedEntries.length,
     totalBytes
   };

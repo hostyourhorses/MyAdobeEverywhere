@@ -141,6 +141,7 @@ export const enUS: Dictionary = {
     modalProcessingTitle: 'Processing backup…',
     modalProcessingHint: 'Keep this window open until it finishes.',
     modalRetry: 'Try again',
+    openReport: 'Open report',
     batchSuccessTitle: 'Batch backup complete!',
     batchSuccessBody: (appsCount: number, files: number, size: string) =>
       `${appsCount} app(s) exported (${files} files, ${size}).`,

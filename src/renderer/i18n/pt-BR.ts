@@ -140,6 +140,7 @@ export const ptBR = {
     modalProcessingTitle: 'Processando backup…',
     modalProcessingHint: 'Mantenha esta janela aberta até a conclusão.',
     modalRetry: 'Tentar novamente',
+    openReport: 'Abrir relatório',
     batchSuccessTitle: 'Backup em lote pronto!',
     batchSuccessBody: (appsCount: number, files: number, size: string) =>
       `${appsCount} app(s) exportados (${files} arquivos, ${size}).`,

@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runBackup, runBatchBackup } from '../src/core/backupEngine';
+import { buildReportHtml } from '../src/core/reportHtml';
 import { scanAdobeApp } from '../src/core/scanner';
 import { BackupManifest, OsContext } from '../src/core/types';
 
@@ -50,6 +51,8 @@ describe('backupEngine', () => {
     expect(result.totalFiles).toBe(2);
     expect(fs.existsSync(result.manifestPath)).toBe(true);
     expect(fs.existsSync(result.reportPath)).toBe(true);
+    expect(result.reportHtmlPath).toBe(path.join(result.outputPath, 'RELATÓRIO.html'));
+    expect(fs.existsSync(result.reportHtmlPath!)).toBe(true);
 
     const manifest = JSON.parse(fs.readFileSync(result.manifestPath, 'utf-8')) as BackupManifest;
     expect(manifest.appId).toBe('premiere');
@@ -85,6 +88,8 @@ describe('backupEngine', () => {
     expect(result.outputPath.endsWith('.maebackup')).toBe(true);
     expect(fs.existsSync(result.outputPath)).toBe(true);
     expect(fs.statSync(result.outputPath).size).toBeGreaterThan(0);
+    expect(result.reportHtmlPath).toBe(path.join(dest, 'RELATÓRIO.html'));
+    expect(fs.existsSync(result.reportHtmlPath!)).toBe(true);
     expect(phases).toContain('hashing');
     expect(phases).toContain('writing');
     expect(phases).toContain('done');
@@ -114,5 +119,68 @@ describe('backupEngine', () => {
     expect(fs.existsSync(batch.batchDir)).toBe(true);
     expect(batch.results).toHaveLength(2);
     expect(batch.totalFiles).toBe(2);
+  });
+
+  it('gera RELATÓRIO.html completo com escape HTML, categorias copiadas e checklist de plugins manuais', () => {
+    const manifest: BackupManifest = {
+      schemaVersion: '1.0',
+      appId: 'premiere',
+      createdAt: '2026-12-14T16:40:00.000Z',
+      sourceOs: 'darwin',
+      premiereVersion: '26.0',
+      profileName: 'Profile-<Lucas>',
+      files: [
+        {
+          category: 'workspaces',
+          scope: 'user',
+          relativePath: 'files/workspaces/0_Layouts/ColorGrading.xml',
+          size: 2048,
+          sha256: 'abc',
+          compatibility: 'portable'
+        },
+        {
+          category: 'user-fonts',
+          scope: 'user',
+          relativePath: 'files/user-fonts/0_Fonts/Inter-Bold.ttf',
+          size: 102400,
+          sha256: 'def',
+          compatibility: 'portable'
+        },
+        {
+          category: 'cep-extensions',
+          scope: 'user',
+          relativePath: 'files/cep-extensions/0_extensions/composer/index.html',
+          size: 512,
+          sha256: 'ghi',
+          compatibility: 'warning-native-binary'
+        }
+      ],
+      cepAlerts: [
+        {
+          id: 'com.misterhorse.composer',
+          name: 'Premiere Composer',
+          version: '3.2.0',
+          path: '/ext/composer',
+          scope: 'user',
+          nativeBinaries: ['helper.dylib']
+        }
+      ],
+      nativeInventory: [
+        { kind: 'mediacore', name: 'FilmConvert.plugin', sourcePath: '/Library/MediaCore/FilmConvert.plugin' },
+        { kind: 'uxp', name: 'Frame.io', sourcePath: '/Library/UXP/Frame.io' }
+      ]
+    };
+
+    const html = buildReportHtml(manifest);
+    expect(html).toContain('<!doctype html>');
+    expect(html).toContain('Profile-&lt;Lucas&gt;');
+    expect(html).not.toContain('Profile-<Lucas>');
+    expect(html).toContain('ColorGrading.xml');
+    expect(html).toContain('Inter-Bold.ttf');
+    expect(html).toContain('Premiere Composer');
+    expect(html).toContain('FilmConvert.plugin');
+    expect(html).toContain('Frame.io');
+    expect(html).toContain('Plugins e extensões para instalar manualmente');
+    expect(html).toContain('type="checkbox"');
   });
 });
