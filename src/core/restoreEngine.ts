@@ -204,7 +204,10 @@ function resolveTargetFilePath(
 
 export function buildRestorePlan(
   loaded: LoadedBackup,
-  request: Pick<RestoreRequest, 'selectedCategories' | 'targetVersion' | 'targetProfileName' | 'convertKys' | 'mode'>,
+  request: Pick<
+    RestoreRequest,
+    'selectedCategories' | 'excludedRelativePrefixes' | 'targetVersion' | 'targetProfileName' | 'convertKys' | 'mode'
+  >,
   targetCtx: OsContext = createDefaultOsContext()
 ): RestorePlan {
   const adapter = getAdobeAppAdapter(loaded.manifest.appId);
@@ -225,12 +228,20 @@ export function buildRestorePlan(
   }
   const categories = adapter.getCategories();
   const selectedSet = new Set(request.selectedCategories);
+  const excludedPrefixes = request.excludedRelativePrefixes || [];
   const isCrossOs = loaded.manifest.sourceOs !== targetCtx.platform;
   const warnings: string[] = [];
   const items: RestorePlanItem[] = [];
 
   for (const file of loaded.manifest.files) {
     if (!selectedSet.has(file.category)) continue;
+    if (
+      excludedPrefixes.some(
+        (prefix) => file.relativePath === prefix || file.relativePath.startsWith(`${prefix}/`)
+      )
+    ) {
+      continue;
+    }
 
     const catDef = categories.find((c) => c.id === file.category);
     if (!catDef) continue;

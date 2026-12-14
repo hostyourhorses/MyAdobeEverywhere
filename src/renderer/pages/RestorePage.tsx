@@ -3,13 +3,17 @@ import { CheckCircle2, FileArchive, FolderOpen, Loader2, Play } from 'lucide-rea
 import type { RunningAdobeProcess } from '../../core/systemTools';
 import type {
   AppInstallation,
+  CategoryEntryItem,
   CategoryId,
+  CategoryScanResult,
   LoadedBackup,
   RestoreActionKind,
   RestorePlan,
   RestoreProgress,
   RestoreResult
 } from '../../core/types';
+import { CategoryCheckCard } from '../components/CategoryCheckCard';
+import { CategoryDetailModal } from '../components/CategoryDetailModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { OpenAppsBanner } from '../components/OpenAppsBanner';
@@ -59,6 +63,8 @@ export const RestorePage: React.FC<RestorePageProps> = ({
   const [upiaAvailable, setUpiaAvailable] = useState(false);
   const [mode, setMode] = useState<'merge' | 'overwrite'>('merge');
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(new Set());
+  const [excludedPrefixes, setExcludedPrefixes] = useState<Set<string>>(new Set());
+  const [inspectedIndex, setInspectedIndex] = useState<number | null>(null);
   const [plan, setPlan] = useState<RestorePlan | null>(null);
   const [result, setResult] = useState<RestoreResult | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -121,6 +127,8 @@ export const RestorePage: React.FC<RestorePageProps> = ({
 
       const cats = new Set<CategoryId>(data.manifest.files.map((f) => f.category));
       setSelectedCategories(cats);
+      setExcludedPrefixes(new Set());
+      setInspectedIndex(null);
     } catch (err) {
       setLoaded(null);
       setLoadError(err);
@@ -149,6 +157,7 @@ export const RestorePage: React.FC<RestorePageProps> = ({
     const generated = await window.maeApi.buildRestorePlan(loaded, {
       backupSourcePath: loaded.sourcePath,
       selectedCategories: Array.from(selectedCategories),
+      excludedRelativePrefixes: Array.from(excludedPrefixes),
       targetVersion,
       targetProfileName,
       convertKys,
@@ -190,6 +199,102 @@ export const RestorePage: React.FC<RestorePageProps> = ({
     () => Array.from(categoryCounts.keys()),
     [categoryCounts]
   );
+
+  const restoreCategories = useMemo<CategoryScanResult[]>(() => {
+    if (!loaded) return [];
+    const cepByFolder = new Map(
+      loaded.manifest.cepAlerts.map((ext) => [
+        ext.path.split(/[\\/]/).pop() || ext.id,
+        ext
+      ])
+    );
+
+    return availableCategories.map((catId) => {
+      const catFiles = loaded.manifest.files.filter((f) => f.category === catId);
+      const entryMap = new Map<string, CategoryEntryItem>();
+
+      for (const f of catFiles) {
+        const parts = f.relativePath.split('/');
+        // Formato: files/<category>/<idx>_<root>/<itemName>/...
+        const prefix = parts.length >= 4 ? parts.slice(0, 4).join('/') : f.relativePath;
+        const rawName =
+          parts.length >= 4
+            ? parts[3]
+            : (parts[parts.length - 1] || f.relativePath).replace(/^\d+_/, '');
+        const cepInfo = catId === 'cep-extensions' ? cepByFolder.get(rawName) : undefined;
+        const displayName = cepInfo
+          ? cepInfo.version
+            ? `${cepInfo.name} (v${cepInfo.version})`
+            : cepInfo.name
+          : rawName;
+
+        const existing = entryMap.get(prefix);
+        if (existing) {
+          existing.size += f.size;
+        } else {
+          entryMap.set(prefix, {
+            name: displayName,
+            path: prefix,
+            size: f.size,
+            isDirectory: parts.length > 4,
+            ...(cepInfo && cepInfo.nativeBinaries.length > 0 ? { hasNativeBinaries: true } : {})
+          });
+        }
+      }
+
+      const entries = Array.from(entryMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+      const totalBytes = catFiles.reduce((sum, f) => sum + f.size, 0);
+      const hasSystemPaths = catFiles.some((f) => f.scope === 'system');
+      const compatibility = catFiles[0]?.compatibility ?? 'portable';
+
+      return {
+        categoryId: catId,
+        scope: hasSystemPaths ? 'system' : 'user',
+        hasSystemPaths,
+        compatibility,
+        paths: [],
+        fileCount: catFiles.length,
+        totalBytes,
+        selectedByDefault: true,
+        ...(catId === 'cep-extensions' && loaded.manifest.cepAlerts.length > 0
+          ? { cepExtensions: loaded.manifest.cepAlerts }
+          : {}),
+        entries
+      };
+    });
+  }, [loaded, availableCategories]);
+
+  const toggleCategory = (cat: CategoryId) => {
+    setSelectedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+    setPlan(null);
+  };
+
+  const toggleEntryPrefix = (prefix: string) => {
+    setExcludedPrefixes((prev) => {
+      const next = new Set(prev);
+      if (next.has(prefix)) next.delete(prefix);
+      else next.add(prefix);
+      return next;
+    });
+    setPlan(null);
+  };
+
+  const setEntriesExcluded = (prefixes: string[], exclude: boolean) => {
+    setExcludedPrefixes((prev) => {
+      const next = new Set(prev);
+      for (const p of prefixes) {
+        if (exclude) next.add(p);
+        else next.delete(p);
+      }
+      return next;
+    });
+    setPlan(null);
+  };
 
   const actionSummary = useMemo(() => {
     const counts = new Map<RestoreActionKind, number>();
@@ -454,41 +559,17 @@ export const RestorePage: React.FC<RestorePageProps> = ({
               <legend className="text-[11px] font-medium text-spectrum-text-secondary">
                 {t.restore.itemsLegend}
               </legend>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {availableCategories.map((cat) => {
-                  const active = selectedCategories.has(cat);
-                  const count = categoryCounts.get(cat) || 0;
-                  return (
-                    <label
-                      key={cat}
-                      className={`flex cursor-pointer items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs ${
-                        active
-                          ? 'border-spectrum-accent bg-spectrum-accent/10 text-spectrum-text-primary'
-                          : 'border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={active}
-                          onChange={() => {
-                            setSelectedCategories((prev) => {
-                              const next = new Set(prev);
-                              if (next.has(cat)) next.delete(cat);
-                              else next.add(cat);
-                              return next;
-                            });
-                            setPlan(null);
-                          }}
-                        />
-                        <span className="truncate">{t.categories[cat].name}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-[11px] text-spectrum-text-muted">
-                        {t.common.files(count)}
-                      </span>
-                    </label>
-                  );
-                })}
+              <div className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {restoreCategories.map((cat, idx) => (
+                  <CategoryCheckCard
+                    key={cat.categoryId}
+                    category={cat}
+                    checked={selectedCategories.has(cat.categoryId)}
+                    compatibilityOverride={!isCrossOs ? 'portable' : undefined}
+                    onToggle={toggleCategory}
+                    onInspect={() => setInspectedIndex(idx)}
+                  />
+                ))}
               </div>
             </fieldset>
 
@@ -649,6 +730,21 @@ export const RestorePage: React.FC<RestorePageProps> = ({
             </div>
           )}
         </section>
+      )}
+
+      {loaded && (
+        <CategoryDetailModal
+          categories={restoreCategories}
+          activeIndex={inspectedIndex}
+          selectedCategories={selectedCategories}
+          excludedPaths={excludedPrefixes}
+          sameOs={!isCrossOs}
+          onSelectIndex={setInspectedIndex}
+          onToggleCategory={toggleCategory}
+          onToggleEntry={toggleEntryPrefix}
+          onSetEntriesExcluded={setEntriesExcluded}
+          onOpenPath={(p) => void window.maeApi.openPath(p)}
+        />
       )}
 
       <ConfirmDialog

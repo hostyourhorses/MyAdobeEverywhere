@@ -272,4 +272,43 @@ describe('restoreEngine', () => {
       fs.existsSync(path.join(dstHome, 'Documents', 'Adobe', 'Premiere Pro', '26.0', 'Profile-Lucas', 'Layouts', 'Ok.xml'))
     ).toBe(true);
   });
+
+  it('filtra itens individuais com excludedRelativePrefixes em buildRestorePlan', async () => {
+    const srcHome = makeTempDir();
+    const dstHome = makeTempDir();
+    const backupDest = makeTempDir();
+
+    const layoutsDir = path.join(srcHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas', 'Layouts');
+    fs.mkdirSync(layoutsDir, { recursive: true });
+    fs.writeFileSync(path.join(layoutsDir, 'Keep.xml'), '<keep/>');
+    fs.writeFileSync(path.join(layoutsDir, 'Skip.xml'), '<skip/>');
+
+    const srcCtx: OsContext = { platform: 'darwin', homeDir: srcHome, env: {} };
+    const summary = scanAdobeApp('premiere', srcCtx);
+    const backup = await runBackup({
+      summary,
+      selectedCategories: ['workspaces'],
+      format: 'folder',
+      destinationDir: backupDest
+    });
+
+    const loaded = await loadAndValidateBackup(backup.outputPath);
+    const skipFile = loaded.manifest.files.find((f) => f.relativePath.endsWith('Skip.xml'))!;
+    const dstCtx: OsContext = { platform: 'darwin', homeDir: dstHome, env: {} };
+    const plan = buildRestorePlan(
+      loaded,
+      {
+        selectedCategories: ['workspaces'],
+        excludedRelativePrefixes: [skipFile.relativePath],
+        targetVersion: '26.0',
+        targetProfileName: 'Profile-Lucas',
+        convertKys: false,
+        mode: 'merge'
+      },
+      dstCtx
+    );
+
+    expect(plan.items).toHaveLength(1);
+    expect(plan.items[0].relativePath).toContain('Keep.xml');
+  });
 });

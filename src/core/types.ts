@@ -215,6 +215,7 @@ export interface RestorePlan {
 export interface RestoreRequest {
   backupSourcePath: string;
   selectedCategories: CategoryId[];
+  excludedRelativePrefixes?: string[];
   targetVersion: string;
   targetProfileName: string;
   convertKys: boolean;
