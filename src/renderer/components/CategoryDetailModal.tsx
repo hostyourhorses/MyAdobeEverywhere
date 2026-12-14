@@ -129,9 +129,9 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="category-detail-title"
-          className="animate-modal-in min-w-0 flex-1 overflow-hidden rounded-xl border border-spectrum-border bg-spectrum-surface p-5 shadow-2xl"
+          className="animate-modal-in flex h-[560px] max-h-[84vh] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-spectrum-border bg-spectrum-surface p-5 shadow-2xl"
         >
-          <div key={category.categoryId} className={slideClass}>
+          <div key={category.categoryId} className={`flex min-h-0 flex-1 flex-col ${slideClass}`}>
           {/* Cabeçalho */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
@@ -195,9 +195,9 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
             </div>
           )}
 
-          {/* Lista com scroll interno dos itens encontrados */}
-          <div className="mt-4">
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+          {/* Lista com scroll interno dos itens encontrados (ocupa espaço restante sem mudar tamanho do modal) */}
+          <div className="mt-4 flex min-h-0 flex-1 flex-col">
+            <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-spectrum-text-primary">
                 {t.card.itemsTitle(entries.length)}
                 {entries.length > 0 && isCategoryChecked && (
@@ -239,11 +239,11 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
             </div>
 
             {entries.length === 0 ? (
-              <div className="rounded-lg border border-spectrum-border bg-spectrum-canvas/60 px-3 py-6 text-center text-xs text-spectrum-text-muted">
+              <div className="flex flex-1 items-center justify-center rounded-lg border border-spectrum-border bg-spectrum-canvas/60 px-3 py-6 text-center text-xs text-spectrum-text-muted">
                 {t.card.noItems}
               </div>
             ) : (
-              <ul className="max-h-56 divide-y divide-spectrum-border/60 overflow-y-auto rounded-lg border border-spectrum-border bg-spectrum-canvas/70">
+              <ul className="min-h-0 flex-1 divide-y divide-spectrum-border/60 overflow-y-auto rounded-lg border border-spectrum-border bg-spectrum-canvas/70">
                 {entries.map((entry) => {
                   const isEntryChecked = isCategoryChecked && !excludedPaths.has(entry.path);
                   return (
@@ -286,11 +286,11 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
 
           {/* Pastas verificadas */}
           {category.paths.length > 0 && (
-            <div className="mt-4 border-t border-spectrum-border pt-3 text-xs">
+            <div className="mt-4 shrink-0 border-t border-spectrum-border pt-3 text-xs">
               <p className="mb-1.5 font-medium text-spectrum-text-secondary">
                 {t.card.pathsTitle}:
               </p>
-              <ul className="max-h-24 space-y-1 overflow-y-auto">
+              <ul className="max-h-20 space-y-1 overflow-y-auto">
                 {category.paths.map((targetPath) => (
                   <li
                     key={targetPath}
