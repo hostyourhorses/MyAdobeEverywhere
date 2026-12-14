@@ -48,25 +48,27 @@ export const TopBar: React.FC<TopBarProps> = ({ currentView, onNavigate }) => {
   ];
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-spectrum-border bg-spectrum-surface px-6 py-3">
-      <div className="flex items-center gap-3">
-        <img src={logoPng} alt="" className="size-8 rounded-lg" />
-        <div>
-          <p className="text-base font-semibold tracking-tight text-spectrum-text-primary">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-spectrum-border bg-spectrum-surface px-4 py-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <img src={logoPng} alt="" className="size-8 shrink-0 rounded-lg" />
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold tracking-tight text-spectrum-text-primary">
             {t.app.name}
           </p>
-          <p className="text-xs text-spectrum-text-secondary">{t.app.subtitle}</p>
+          <p className="hidden truncate text-xs text-spectrum-text-secondary lg:block">
+            {t.app.subtitle}
+          </p>
         </div>
       </div>
 
-      <nav className="flex items-center gap-2" aria-label={t.nav.aria}>
+      <nav className="flex shrink-0 items-center gap-1.5" aria-label={t.nav.aria}>
         {items.map((item) => (
           <button
             key={item.view}
             type="button"
             onClick={() => onNavigate(item.view)}
             aria-current={currentView === item.view ? 'page' : undefined}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors ${
               currentView === item.view
                 ? 'bg-spectrum-accent text-white'
                 : 'text-spectrum-text-secondary hover:bg-spectrum-elevated hover:text-spectrum-text-primary'
@@ -77,7 +79,7 @@ export const TopBar: React.FC<TopBarProps> = ({ currentView, onNavigate }) => {
         ))}
       </nav>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         <div
           role="group"
           aria-label={t.nav.languageAria}
@@ -89,7 +91,7 @@ export const TopBar: React.FC<TopBarProps> = ({ currentView, onNavigate }) => {
               type="button"
               onClick={() => setLang(item.id)}
               aria-pressed={lang === item.id}
-              className={`rounded px-2.5 py-1 font-medium transition-colors ${
+              className={`rounded px-2 py-1 font-medium transition-colors ${
                 lang === item.id
                   ? 'bg-spectrum-elevated text-spectrum-text-primary'
                   : 'text-spectrum-text-muted hover:text-spectrum-text-secondary'
@@ -105,7 +107,7 @@ export const TopBar: React.FC<TopBarProps> = ({ currentView, onNavigate }) => {
           onClick={() => setInfoOpen(true)}
           aria-label={t.nav.infoAria}
           title={t.nav.infoAria}
-          className="flex size-8 items-center justify-center rounded-md border border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary transition-colors hover:bg-spectrum-elevated hover:text-spectrum-text-primary"
+          className="flex size-8 shrink-0 items-center justify-center rounded-md border border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary transition-colors hover:bg-spectrum-elevated hover:text-spectrum-text-primary"
         >
           <Info className="size-4" />
         </button>
