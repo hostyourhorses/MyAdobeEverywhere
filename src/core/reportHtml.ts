@@ -22,12 +22,27 @@ const CATEGORY_LABELS: Record<CategoryId, string> = {
   'user-fonts': 'Fontes instaladas pelo usuário'
 };
 
-const NATIVE_KIND_LABELS: Record<NativeInventoryItem['kind'], string> = {
+const FRIENDLY_KIND_LABELS: Record<NativeInventoryItem['kind'], string> = {
+  mediacore: 'Plugin de Vídeo / Efeito',
+  vst3: 'Plugin de Áudio',
+  au: 'Plugin de Áudio',
+  uxp: 'Extensão Creative Cloud'
+};
+
+const TECHNICAL_MODULE_LABELS: Record<NativeInventoryItem['kind'], string> = {
   mediacore: 'MediaCore',
   vst3: 'VST3',
   au: 'Audio Unit (AU)',
-  uxp: 'UXP / Creative Cloud'
+  uxp: 'UXP'
 };
+
+function toFriendlyPluginName(rawName: string): string {
+  return rawName
+    .replace(/\.(vst3|component|plugin|bundle|aex|prm|8bf|aip)$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 function escapeHtml(value: string): string {
   return value
@@ -78,10 +93,61 @@ export function buildReportHtml(manifest: BackupManifest): string {
   const appName = APP_NAMES[manifest.appId] || manifest.appId;
   const totalBytes = manifest.files.reduce((acc, f) => acc + f.size, 0);
 
-  const nativePlugins = manifest.nativeInventory.filter((i) => i.kind !== 'uxp');
-  const uxpPlugins = manifest.nativeInventory.filter((i) => i.kind === 'uxp');
   const cepWithBinaries = manifest.cepAlerts.filter((e) => e.nativeBinaries.length > 0);
-  const manualInstallCount = nativePlugins.length + uxpPlugins.length + cepWithBinaries.length;
+
+  // Agrupa plugins nativos e UXP pelo nome amigável para não repetir VST3 + AU do mesmo software
+  interface GroupedManualPlugin {
+    friendlyName: string;
+    friendlyType: string;
+    technicalModules: Array<{ moduleLabel: string; rawName: string; sourcePath: string }>;
+  }
+
+  const pluginGroupsMap = new Map<string, GroupedManualPlugin>();
+  for (const item of manifest.nativeInventory) {
+    const friendlyName = toFriendlyPluginName(item.name);
+    const friendlyType = FRIENDLY_KIND_LABELS[item.kind] || 'Plugin';
+    const key = `${friendlyType}::${friendlyName.toLowerCase()}`;
+    const existing = pluginGroupsMap.get(key);
+    const moduleInfo = {
+      moduleLabel: TECHNICAL_MODULE_LABELS[item.kind] || item.kind.toUpperCase(),
+      rawName: item.name,
+      sourcePath: item.sourcePath
+    };
+    if (existing) {
+      existing.technicalModules.push(moduleInfo);
+    } else {
+      pluginGroupsMap.set(key, {
+        friendlyName,
+        friendlyType,
+        technicalModules: [moduleInfo]
+      });
+    }
+  }
+
+  const groupedManualItems: Array<{
+    friendlyName: string;
+    friendlyType: string;
+    technicalDetails: string[];
+  }> = [
+    ...Array.from(pluginGroupsMap.values()).map((g) => ({
+      friendlyName: g.friendlyName,
+      friendlyType: g.friendlyType,
+      technicalDetails: g.technicalModules.map(
+        (m) => `[${m.moduleLabel}] ${m.rawName} — ${m.sourcePath}`
+      )
+    })),
+    ...cepWithBinaries.map((ext) => ({
+      friendlyName: `${ext.name}${ext.version ? ` (v${ext.version})` : ''}`,
+      friendlyType: 'Painel / Extensão com Instalador',
+      technicalDetails: [
+        `Bundle ID: ${ext.id}`,
+        `Binários detectados: ${ext.nativeBinaries.join(', ')}`,
+        ...(ext.path ? [`Pasta: ${ext.path}`] : [])
+      ]
+    }))
+  ].sort((a, b) => a.friendlyName.localeCompare(b.friendlyName));
+
+  const manualInstallCount = groupedManualItems.length;
 
   // Agrupa arquivos copiados por categoria
   const grouped = new Map<CategoryId, BackupManifest['files']>();
@@ -158,72 +224,46 @@ export function buildReportHtml(manifest: BackupManifest): string {
     })
     .join('\n');
 
-  const renderChecklistGroup = (
-    title: string,
-    items: Array<{ name: string; tag: string; detail: string }>
-  ): string => {
-    if (items.length === 0) return '';
-    const rows = items
-      .map(
-        (item) => `<li>
-          <label class="check-row">
-            <input type="checkbox" />
-            <span class="check-body">
-              <span class="check-title">${escapeHtml(item.name)}</span>
-              <span class="badge badge-info">${escapeHtml(item.tag)}</span>
-              <span class="muted mono check-detail">${escapeHtml(item.detail)}</span>
-            </span>
-          </label>
-        </li>`
-      )
-      .join('\n');
-    return `<div class="manual-group">
-      <h4>${escapeHtml(title)} <span class="muted">(${items.length})</span></h4>
-      <ul class="check-list">${rows}</ul>
-    </div>`;
-  };
-
   const manualSection =
     manualInstallCount > 0
       ? `<section class="card card-manual">
           <div class="card-header">
             <div>
-              <h2>Plugins e extensões para instalar manualmente</h2>
-              <p class="subtitle">Estes itens não foram copiados porque dependem de instalador externo, licença ou Creative Cloud no computador de destino. Marque os itens conforme for reinstalando:</p>
+              <h2>Programas e plugins para instalar manualmente</h2>
+              <p class="subtitle">Estes softwares dependem de instalador externo ou Creative Cloud no novo computador. Marque conforme for instalando:</p>
             </div>
-            <span class="badge badge-warn">${manualInstallCount} item(ns)</span>
+            <div class="header-actions">
+              <span class="badge badge-warn">${manualInstallCount} para instalar</span>
+              <button type="button" class="btn-toggle" onclick="toggleTechDetails(this)" data-open="false">
+                Ver detalhes técnicos
+              </button>
+            </div>
           </div>
-          ${renderChecklistGroup(
-            'Plugins Nativos',
-            nativePlugins.map((p) => ({
-              name: p.name,
-              tag: NATIVE_KIND_LABELS[p.kind] || p.kind.toUpperCase(),
-              detail: p.sourcePath
-            }))
-          )}
-          ${renderChecklistGroup(
-            'Extensões UXP (Creative Cloud)',
-            uxpPlugins.map((p) => ({
-              name: p.name,
-              tag: 'UXP',
-              detail: p.sourcePath
-            }))
-          )}
-          ${renderChecklistGroup(
-            'Extensões CEP com binários nativos (reinstalar em outro sistema)',
-            cepWithBinaries.map((ext) => ({
-              name: `${ext.name}${ext.version ? ` v${ext.version}` : ''}`,
-              tag: 'CEP Nativo',
-              detail: `${ext.id} — Binários: ${ext.nativeBinaries.join(', ')}`
-            }))
-          )}
+          <ul class="check-list">
+            ${groupedManualItems
+              .map(
+                (item) => `<li>
+                  <label class="check-row">
+                    <input type="checkbox" />
+                    <span class="check-body">
+                      <span class="check-title">${escapeHtml(item.friendlyName)}</span>
+                      <span class="badge badge-info">${escapeHtml(item.friendlyType)}</span>
+                      <span class="tech-details muted mono" hidden>
+                        ${item.technicalDetails.map((d) => `<span>${escapeHtml(d)}</span>`).join('')}
+                      </span>
+                    </span>
+                  </label>
+                </li>`
+              )
+              .join('\n')}
+          </ul>
         </section>`
       : `<section class="card">
           <div class="card-header">
-            <h2>Plugins e extensões para instalar manualmente</h2>
+            <h2>Programas e plugins para instalar manualmente</h2>
             <span class="badge badge-ok">Nenhum pendente</span>
           </div>
-          <p class="subtitle">Nenhum plugin nativo, extensão UXP ou extensão CEP com binários nativos foi detectado neste backup.</p>
+          <p class="subtitle">Nenhum plugin nativo, extensão UXP ou painel com instalador externo foi detectado neste backup.</p>
         </section>`;
 
   return `<!doctype html>
@@ -365,7 +405,31 @@ export function buildReportHtml(manifest: BackupManifest): string {
       min-width: 0;
     }
     .check-title { font-weight: 600; font-size: 13px; }
-    .check-detail { width: 100%; font-size: 11px; word-break: break-all; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-toggle {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-toggle:hover { border-color: var(--accent-text); color: var(--accent-text); }
+    .tech-details {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      margin-top: 4px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      font-size: 11px;
+      word-break: break-all;
+    }
+    .tech-details[hidden] { display: none; }
     .check-row input:checked + .check-body .check-title {
       text-decoration: line-through;
       color: var(--text-muted);
@@ -461,6 +525,18 @@ export function buildReportHtml(manifest: BackupManifest): string {
       Gerado localmente por <strong>My Adobe Everywhere</strong> — Desenvolvido por Host Your Horses
     </footer>
   </div>
+  <script>
+    function toggleTechDetails(btn) {
+      var open = btn.getAttribute('data-open') === 'true';
+      var next = !open;
+      btn.setAttribute('data-open', String(next));
+      btn.textContent = next ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos';
+      var nodes = document.querySelectorAll('.tech-details');
+      for (var i = 0; i < nodes.length; i++) {
+        nodes[i].hidden = !next;
+      }
+    }
+  </script>
 </body>
 </html>
 `;

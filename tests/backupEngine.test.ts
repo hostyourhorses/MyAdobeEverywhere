@@ -167,6 +167,8 @@ describe('backupEngine', () => {
       ],
       nativeInventory: [
         { kind: 'mediacore', name: 'FilmConvert.plugin', sourcePath: '/Library/MediaCore/FilmConvert.plugin' },
+        { kind: 'vst3', name: 'Accentize-dxRevivePro.vst3', sourcePath: '/Library/Audio/Plug-Ins/VST3/Accentize-dxRevivePro.vst3' },
+        { kind: 'au', name: 'Accentize-dxRevivePro.component', sourcePath: '/Library/Audio/Plug-Ins/Components/Accentize-dxRevivePro.component' },
         { kind: 'uxp', name: 'Frame.io', sourcePath: '/Library/UXP/Frame.io' }
       ]
     };
@@ -178,9 +180,12 @@ describe('backupEngine', () => {
     expect(html).toContain('ColorGrading.xml');
     expect(html).toContain('Inter-Bold.ttf');
     expect(html).toContain('Premiere Composer');
-    expect(html).toContain('FilmConvert.plugin');
+    expect(html).toContain('FilmConvert');
+    expect(html).toContain('Accentize dxRevivePro');
+    expect(html).toContain('Plugin de Áudio');
+    expect(html).toContain('Ver detalhes técnicos');
     expect(html).toContain('Frame.io');
-    expect(html).toContain('Plugins e extensões para instalar manualmente');
+    expect(html).toContain('Programas e plugins para instalar manualmente');
     expect(html).toContain('type="checkbox"');
   });
 });
