@@ -342,7 +342,8 @@ export function scanProfileCategories(
             name: ext.version ? `${ext.name} (v${ext.version})` : ext.name,
             path: ext.path,
             size: extStats.totalBytes,
-            isDirectory: true
+            isDirectory: true,
+            ...(ext.nativeBinaries.length > 0 ? { hasNativeBinaries: true } : {})
           });
         }
       } else {

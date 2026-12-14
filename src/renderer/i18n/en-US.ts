@@ -111,7 +111,8 @@ export const enUS: Dictionary = {
     itemsTitle: (n: number) => `Found items (${n})`,
     noItems: 'No files or items found in this category.',
     prevCategory: 'Previous category',
-    nextCategory: 'Next category'
+    nextCategory: 'Next category',
+    nativeBinariesTag: 'Native binaries'
   },
   backup: {
     sectionApp: '1. Choose the app',

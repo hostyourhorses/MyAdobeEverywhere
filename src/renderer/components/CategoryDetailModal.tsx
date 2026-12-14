@@ -72,7 +72,16 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
     effectiveCompatibility === 'portable'
       ? []
       : (category.cepExtensions || []).filter((e) => e.nativeBinaries.length > 0);
-  const entries = category.entries || [];
+  const entries =
+    category.entries && category.entries.length > 0
+      ? category.entries
+      : (category.cepExtensions || []).map((ext) => ({
+          name: ext.version ? `${ext.name} (v${ext.version})` : ext.name,
+          path: ext.path,
+          size: 0,
+          isDirectory: true,
+          hasNativeBinaries: ext.nativeBinaries.length > 0
+        }));
   const checkedEntriesCount = entries.filter((e) => !excludedPaths.has(e.path)).length;
 
   const goPrev = () => onSelectIndex((activeIndex - 1 + categories.length) % categories.length);
@@ -155,9 +164,12 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
           </div>
 
           {cepWithBinaries.length > 0 && (
-            <p className="mt-2.5 rounded-md border border-spectrum-warn/40 bg-spectrum-warn-bg px-3 py-1.5 text-xs text-spectrum-warn">
-              {t.card.cepWarning(cepWithBinaries.length)}
-            </p>
+            <div className="mt-2.5 rounded-md border border-spectrum-warn/40 bg-spectrum-warn-bg px-3 py-2 text-xs text-spectrum-warn">
+              <p className="font-medium">{t.card.cepWarning(cepWithBinaries.length)}</p>
+              <p className="mt-1 text-[11px] text-spectrum-text-primary">
+                {cepWithBinaries.map((ext) => ext.name).join(' • ')}
+              </p>
+            </div>
           )}
 
           {/* Lista com scroll interno dos itens encontrados */}
@@ -232,9 +244,14 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
                           >
                             {entry.name}
                           </span>
+                          {entry.hasNativeBinaries && (
+                            <span className="shrink-0 rounded-full border border-spectrum-warn/40 bg-spectrum-warn-bg px-2 py-0.5 text-[10px] font-medium text-spectrum-warn">
+                              {t.card.nativeBinariesTag}
+                            </span>
+                          )}
                         </span>
                         <span className="shrink-0 text-[11px] tabular-nums text-spectrum-text-muted">
-                          {formatBytes(entry.size)}
+                          {entry.size > 0 ? formatBytes(entry.size) : '—'}
                         </span>
                       </label>
                     </li>

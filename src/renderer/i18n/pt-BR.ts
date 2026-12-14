@@ -110,7 +110,8 @@ export const ptBR = {
     itemsTitle: (n: number) => `Itens encontrados (${n})`,
     noItems: 'Nenhum arquivo ou item encontrado nesta categoria.',
     prevCategory: 'Categoria anterior',
-    nextCategory: 'Próxima categoria'
+    nextCategory: 'Próxima categoria',
+    nativeBinariesTag: 'Binários nativos'
   },
   backup: {
     sectionApp: '1. Escolha o app',

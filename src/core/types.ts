@@ -72,6 +72,7 @@ export interface CategoryEntryItem {
   path: string;
   size: number;
   isDirectory: boolean;
+  hasNativeBinaries?: boolean;
 }
 
 export interface CategoryScanResult {
