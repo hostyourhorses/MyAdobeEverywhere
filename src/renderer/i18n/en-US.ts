@@ -115,6 +115,7 @@ export const enUS: Dictionary = {
     manualFolder: 'Choose folder manually',
     versionLabel: 'Version',
     profileLabel: 'Profile',
+    targetOsLabel: 'Target',
     profileCount: (n: number) => (n === 1 ? '1 profile' : `${n} profiles`),
     openProfileFolder: 'Open profile folder',
     emptyTitle: (app: string) => `We could not find ${app} on this computer`,

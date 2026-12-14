@@ -114,6 +114,7 @@ export const ptBR = {
     manualFolder: 'Escolher pasta manualmente',
     versionLabel: 'Versão',
     profileLabel: 'Perfil',
+    targetOsLabel: 'Destino',
     profileCount: (n: number) => (n === 1 ? '1 perfil' : `${n} perfis`),
     openProfileFolder: 'Abrir pasta do perfil',
     emptyTitle: (app: string) => `Não encontramos o ${app} neste computador`,

@@ -14,6 +14,7 @@ import {
   BackupResult,
   BatchBackupResult,
   CategoryId,
+  Platform,
   ScanSummary
 } from '../../core/types';
 import { BackupExportModal, ExportModalMode } from '../components/BackupExportModal';
@@ -32,6 +33,7 @@ export const BackupScanPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(new Set());
   const [backupFormat, setBackupFormat] = useState<BackupFormat>('folder');
+  const [targetOs, setTargetOs] = useState<Platform | null>(null);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportModalMode, setExportModalMode] = useState<ExportModalMode>('single');
@@ -43,6 +45,7 @@ export const BackupScanPage: React.FC = () => {
 
   const applySummary = (data: ScanSummary) => {
     setSummary(data);
+    setTargetOs((prev) => prev ?? (data.platform === 'darwin' ? 'win32' : 'darwin'));
     const defaults = new Set<CategoryId>(
       data.categories.filter((c) => c.selectedByDefault).map((c) => c.categoryId)
     );
@@ -290,8 +293,35 @@ export const BackupScanPage: React.FC = () => {
                 </select>
               </div>
 
+              <div className="flex items-center gap-1.5">
+                <span className="shrink-0 text-xs font-medium text-spectrum-text-secondary">
+                  {t.backup.targetOsLabel}:
+                </span>
+                <div
+                  role="group"
+                  aria-label={t.backup.targetOsLabel}
+                  className="inline-flex items-center rounded-md border border-spectrum-border bg-spectrum-canvas p-0.5 text-xs"
+                >
+                  {(['darwin', 'win32'] as const).map((os) => (
+                    <button
+                      key={os}
+                      type="button"
+                      aria-pressed={targetOs === os}
+                      onClick={() => setTargetOs(os)}
+                      className={`rounded px-2 py-0.5 font-medium transition-colors ${
+                        targetOs === os
+                          ? 'bg-spectrum-accent text-white'
+                          : 'text-spectrum-text-secondary hover:text-spectrum-text-primary'
+                      }`}
+                    >
+                      {os === 'darwin' ? 'macOS' : 'Windows'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {summary.activeProfile && (
-                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-spectrum-border bg-spectrum-canvas/70 px-2 py-1">
+                <div className="ml-auto flex min-w-0 max-w-xs items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas/70 px-2 py-1">
                   <span
                     className="truncate font-mono text-[11px] text-spectrum-text-secondary"
                     title={summary.activeProfile.path}
@@ -301,11 +331,11 @@ export const BackupScanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void window.maeApi.openPath(summary.activeProfile!.path)}
+                    aria-label={t.backup.openProfileFolder}
                     title={t.backup.openProfileFolder}
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-spectrum-border px-2 py-0.5 text-[11px] text-spectrum-text-primary hover:border-spectrum-accent"
+                    className="inline-flex shrink-0 items-center justify-center rounded border border-spectrum-border p-1 text-spectrum-text-primary hover:border-spectrum-accent"
                   >
-                    <FolderOpen aria-hidden="true" className="size-3" />
-                    {t.common.openFolder}
+                    <FolderOpen aria-hidden="true" className="size-3.5" />
                   </button>
                 </div>
               )}
@@ -390,6 +420,9 @@ export const BackupScanPage: React.FC = () => {
                     key={cat.categoryId}
                     category={cat}
                     checked={selectedCategories.has(cat.categoryId)}
+                    compatibilityOverride={
+                      targetOs === summary.platform ? 'portable' : undefined
+                    }
                     onToggle={toggleCategory}
                     onOpenPath={(p) => void window.maeApi.openPath(p)}
                   />

@@ -1,6 +1,6 @@
 import React, { useId, useState } from 'react';
 import { ChevronDown, ChevronRight, FolderOpen, ShieldAlert } from 'lucide-react';
-import { CategoryId, CategoryScanResult } from '../../core/types';
+import { CategoryId, CategoryScanResult, CompatibilityStatus } from '../../core/types';
 import { useI18n } from '../i18n';
 import { formatBytes } from '../utils/format';
 import { CompatBadge } from './CompatBadge';
@@ -8,6 +8,7 @@ import { CompatBadge } from './CompatBadge';
 interface CategoryCheckCardProps {
   category: CategoryScanResult;
   checked: boolean;
+  compatibilityOverride?: CompatibilityStatus;
   onToggle: (id: CategoryId) => void;
   onOpenPath: (path: string) => void;
 }
@@ -15,6 +16,7 @@ interface CategoryCheckCardProps {
 export const CategoryCheckCard: React.FC<CategoryCheckCardProps> = ({
   category,
   checked,
+  compatibilityOverride,
   onToggle,
   onOpenPath
 }) => {
@@ -22,7 +24,11 @@ export const CategoryCheckCard: React.FC<CategoryCheckCardProps> = ({
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
   const catText = t.categories[category.categoryId];
-  const cepWithBinaries = (category.cepExtensions || []).filter((e) => e.nativeBinaries.length > 0);
+  const effectiveCompatibility = compatibilityOverride ?? category.compatibility;
+  const cepWithBinaries =
+    effectiveCompatibility === 'portable'
+      ? []
+      : (category.cepExtensions || []).filter((e) => e.nativeBinaries.length > 0);
 
   return (
     <div
@@ -41,7 +47,7 @@ export const CategoryCheckCard: React.FC<CategoryCheckCardProps> = ({
             onChange={() => onToggle(category.categoryId)}
             className="size-4 shrink-0 rounded border-spectrum-border bg-spectrum-canvas text-spectrum-accent focus:ring-spectrum-accent"
           />
-          <CompatBadge status={category.compatibility} compact />
+          <CompatBadge status={effectiveCompatibility} compact />
           <span
             className="truncate text-sm font-medium text-spectrum-text-primary"
             title={catText.name}
@@ -81,7 +87,7 @@ export const CategoryCheckCard: React.FC<CategoryCheckCardProps> = ({
           className="space-y-2.5 border-t border-spectrum-border bg-spectrum-canvas/40 px-3 py-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center gap-1.5">
-            <CompatBadge status={category.compatibility} />
+            <CompatBadge status={effectiveCompatibility} />
             {category.hasSystemPaths && (
               <span className="inline-flex items-center gap-1 rounded-full border border-spectrum-warn/40 bg-spectrum-warn-bg px-2 py-0.5 text-[11px] font-medium text-spectrum-warn">
                 <ShieldAlert aria-hidden="true" className="size-3" />
