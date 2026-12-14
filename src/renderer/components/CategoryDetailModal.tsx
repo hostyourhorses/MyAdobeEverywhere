@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -41,7 +41,14 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
   onOpenPath
 }) => {
   const { t } = useI18n();
+  const [direction, setDirection] = useState<'open' | 'next' | 'prev'>('open');
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < categories.length;
+
+  useEffect(() => {
+    if (!isOpen) {
+      setDirection('open');
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
@@ -50,9 +57,11 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
         onSelectIndex(null);
       } else if (event.key === 'ArrowLeft') {
         event.preventDefault();
+        setDirection('prev');
         onSelectIndex((activeIndex - 1 + categories.length) % categories.length);
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
+        setDirection('next');
         onSelectIndex((activeIndex + 1) % categories.length);
       }
     };
@@ -84,8 +93,21 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
         }));
   const checkedEntriesCount = entries.filter((e) => !excludedPaths.has(e.path)).length;
 
-  const goPrev = () => onSelectIndex((activeIndex - 1 + categories.length) % categories.length);
-  const goNext = () => onSelectIndex((activeIndex + 1) % categories.length);
+  const goPrev = () => {
+    setDirection('prev');
+    onSelectIndex((activeIndex - 1 + categories.length) % categories.length);
+  };
+  const goNext = () => {
+    setDirection('next');
+    onSelectIndex((activeIndex + 1) % categories.length);
+  };
+
+  const slideClass =
+    direction === 'next'
+      ? 'animate-slide-next'
+      : direction === 'prev'
+        ? 'animate-slide-prev'
+        : '';
 
   return (
     <div
@@ -107,8 +129,9 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="category-detail-title"
-          className="min-w-0 flex-1 rounded-xl border border-spectrum-border bg-spectrum-surface p-5 shadow-2xl"
+          className="animate-modal-in min-w-0 flex-1 overflow-hidden rounded-xl border border-spectrum-border bg-spectrum-surface p-5 shadow-2xl"
         >
+          <div key={category.categoryId} className={slideClass}>
           {/* Cabeçalho */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
@@ -289,6 +312,7 @@ export const CategoryDetailModal: React.FC<CategoryDetailModalProps> = ({
               </ul>
             </div>
           )}
+          </div>
         </div>
 
         <button
