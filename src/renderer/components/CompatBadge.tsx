@@ -25,11 +25,40 @@ export function useCompatLabel(): (status: CompatibilityStatus) => string {
   };
 }
 
+export function useCompatDescription(): (status: CompatibilityStatus) => string {
+  const { t } = useI18n();
+  return (status) => {
+    switch (status) {
+      case 'portable':
+        return t.badges.legendCompatible;
+      case 'needs-transform':
+        return t.badges.legendConvert;
+      case 'warning-native-binary':
+        return t.badges.legendCheckExtensions;
+      case 'inventory-only':
+        return t.badges.legendListOnly;
+    }
+  };
+}
+
 export const CompatBadge: React.FC<{ status: CompatibilityStatus }> = ({ status }) => {
   const label = useCompatLabel();
+  const description = useCompatDescription();
+  const hint = description(status);
+
   return (
-    <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${STYLES[status]}`}>
-      {label(status)}
+    <span className="group/badge relative inline-flex">
+      <span
+        className={`rounded-full border px-2 py-0.5 text-xs font-medium ${STYLES[status]}`}
+      >
+        {label(status)}
+      </span>
+      <span
+        role="tooltip"
+        className="pointer-events-none invisible absolute bottom-full left-0 z-40 mb-1.5 w-60 rounded-md border border-spectrum-border bg-spectrum-elevated px-2.5 py-1.5 text-[11px] font-normal leading-snug text-spectrum-text-primary opacity-0 shadow-lg transition-opacity group-hover/badge:visible group-hover/badge:opacity-100"
+      >
+        {hint}
+      </span>
     </span>
   );
 };

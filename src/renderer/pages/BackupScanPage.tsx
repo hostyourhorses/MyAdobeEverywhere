@@ -2,7 +2,6 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import {
   FolderOpen,
   FolderSearch,
-  HelpCircle,
   Layers,
   RefreshCw
 } from 'lucide-react';
@@ -33,7 +32,6 @@ export const BackupScanPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedCategories, setSelectedCategories] = useState<Set<CategoryId>>(new Set());
   const [backupFormat, setBackupFormat] = useState<BackupFormat>('folder');
-  const [legendOpen, setLegendOpen] = useState(false);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportModalMode, setExportModalMode] = useState<ExportModalMode>('single');
@@ -357,23 +355,12 @@ export const BackupScanPage: React.FC = () => {
           </section>
         ) : (
           summary && (
-            /* 2. Escolha o que incluir (Grid 3 colunas + legenda recolhível) */
+            /* 2. Escolha o que incluir (Grid 3 colunas) */
             <section className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h2 className="text-sm font-semibold text-spectrum-text-primary">
-                    {t.backup.sectionItems}
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setLegendOpen((prev) => !prev)}
-                    aria-expanded={legendOpen}
-                    className="inline-flex items-center gap-1 rounded-md border border-spectrum-border bg-spectrum-surface px-2 py-0.5 text-xs text-spectrum-text-secondary transition-colors hover:border-spectrum-accent hover:text-spectrum-text-primary"
-                  >
-                    <HelpCircle aria-hidden="true" className="size-3.5" />
-                    {t.backup.legendToggle}
-                  </button>
-                </div>
+                <h2 className="text-sm font-semibold text-spectrum-text-primary">
+                  {t.backup.sectionItems}
+                </h2>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <button
@@ -396,32 +383,6 @@ export const BackupScanPage: React.FC = () => {
                   </span>
                 </div>
               </div>
-
-              {legendOpen && (
-                <div className="rounded-lg border border-spectrum-border bg-spectrum-surface/80 p-3 text-xs text-spectrum-text-secondary">
-                  <p className="mb-1.5 font-semibold text-spectrum-text-primary">
-                    {t.badges.legendTitle}:
-                  </p>
-                  <ul className="grid gap-1 md:grid-cols-2">
-                    <li>
-                      <strong className="text-spectrum-ok-text">{t.badges.compatible}:</strong>{' '}
-                      {t.badges.legendCompatible}
-                    </li>
-                    <li>
-                      <strong className="text-spectrum-warn">{t.badges.convert}:</strong>{' '}
-                      {t.badges.legendConvert}
-                    </li>
-                    <li>
-                      <strong className="text-spectrum-warn">{t.badges.checkExtensions}:</strong>{' '}
-                      {t.badges.legendCheckExtensions}
-                    </li>
-                    <li>
-                      <strong className="text-spectrum-info-text">{t.badges.listOnly}:</strong>{' '}
-                      {t.badges.legendListOnly}
-                    </li>
-                  </ul>
-                </div>
-              )}
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {summary.categories.map((cat) => (
