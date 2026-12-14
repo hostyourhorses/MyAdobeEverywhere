@@ -25,14 +25,18 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-dvh bg-spectrum-canvas text-spectrum-text-primary">
       <TopBar currentView={view} onNavigate={setView} />
-      {view === 'home' && <HomePage onNavigate={setView} />}
-      {view === 'backup' && <BackupScanPage />}
-      {view === 'restore' && (
+      <div className={view === 'home' ? 'block' : 'hidden'}>
+        <HomePage onNavigate={setView} />
+      </div>
+      <div className={view === 'backup' ? 'block' : 'hidden'}>
+        <BackupScanPage />
+      </div>
+      <div className={view === 'restore' ? 'block' : 'hidden'}>
         <RestorePage
           initialSourcePath={pendingBackupPath}
           onConsumedInitialSource={() => setPendingBackupPath(null)}
         />
-      )}
+      </div>
       {view === 'history' && <RollbackPage onNavigate={setView} />}
     </div>
   );

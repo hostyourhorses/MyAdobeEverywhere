@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Archive,
+  BookmarkPlus,
   CheckCircle2,
   FileText,
   FolderOpen,
@@ -37,6 +38,7 @@ interface BackupExportModalProps {
   onStartExport: () => void;
   onClose: () => void;
   onOpenDestination: (targetPath: string) => void;
+  onSavePreset?: (name: string) => void;
 }
 
 export const BackupExportModal: React.FC<BackupExportModalProps> = ({
@@ -55,9 +57,19 @@ export const BackupExportModal: React.FC<BackupExportModalProps> = ({
   exportError,
   onStartExport,
   onClose,
-  onOpenDestination
+  onOpenDestination,
+  onSavePreset
 }) => {
   const { t } = useI18n();
+  const [presetName, setPresetName] = useState('');
+  const [presetSaved, setPresetSaved] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setPresetName('');
+      setPresetSaved(false);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -312,6 +324,33 @@ export const BackupExportModal: React.FC<BackupExportModalProps> = ({
                 )
               )}
             </div>
+
+            {mode === 'single' && onSavePreset && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-spectrum-border bg-spectrum-canvas/60 p-2.5">
+                <input
+                  type="text"
+                  value={presetName}
+                  onChange={(e) => {
+                    setPresetName(e.target.value);
+                    setPresetSaved(false);
+                  }}
+                  placeholder={t.backup.savePresetPlaceholder}
+                  className="min-w-0 flex-1 rounded-md border border-spectrum-border bg-spectrum-surface px-2.5 py-1.5 text-xs text-spectrum-text-primary placeholder:text-spectrum-text-muted"
+                />
+                <button
+                  type="button"
+                  disabled={!presetName.trim()}
+                  onClick={() => {
+                    onSavePreset(presetName.trim());
+                    setPresetSaved(true);
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-surface px-3 py-1.5 text-xs font-medium text-spectrum-text-primary transition-colors hover:border-spectrum-accent disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <BookmarkPlus aria-hidden="true" className="size-3.5 text-spectrum-accent-text" />
+                  {presetSaved ? t.backup.savePresetDone : t.backup.savePreset}
+                </button>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-spectrum-border pt-4">
               <button

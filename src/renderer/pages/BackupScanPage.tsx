@@ -3,7 +3,8 @@ import {
   FolderOpen,
   FolderSearch,
   Layers,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 import {
   AdobeAppId,
@@ -23,6 +24,62 @@ import { CategoryDetailModal } from '../components/CategoryDetailModal';
 import { useI18n } from '../i18n';
 import { formatBytes } from '../utils/format';
 
+export type TargetOsOption = Platform | 'both';
+
+interface BackupDraft {
+  appId: AdobeAppId;
+  selectedCategories: CategoryId[];
+  excludedPaths: string[];
+  format: BackupFormat;
+  targetOs: TargetOsOption;
+}
+
+interface BackupSelectionPreset {
+  id: string;
+  name: string;
+  appId: AdobeAppId;
+  selectedCategories: CategoryId[];
+  excludedPaths: string[];
+  format: BackupFormat;
+  targetOs: TargetOsOption;
+}
+
+const DRAFT_STORAGE_KEY = 'mae:backup-draft-v1';
+const PRESETS_STORAGE_KEY = 'mae:backup-presets-v1';
+
+function readStoredPresets(): BackupSelectionPreset[] {
+  try {
+    const raw = localStorage.getItem(PRESETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as BackupSelectionPreset[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function readStoredDraft(appId: AdobeAppId): BackupDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Record<AdobeAppId, BackupDraft>>;
+    return parsed[appId] || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredDraft(appId: AdobeAppId, draft: BackupDraft): void {
+  try {
+    const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Partial<Record<AdobeAppId, BackupDraft>>) : {};
+    parsed[appId] = draft;
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(parsed));
+  } catch {
+    // Ignora quota/storage indisponível
+  }
+}
+
 export const BackupScanPage: React.FC = () => {
   const { t, lang } = useI18n();
   const versionId = useId();
@@ -36,7 +93,9 @@ export const BackupScanPage: React.FC = () => {
   const [excludedPaths, setExcludedPaths] = useState<Set<string>>(new Set());
   const [inspectedIndex, setInspectedIndex] = useState<number | null>(null);
   const [backupFormat, setBackupFormat] = useState<BackupFormat>('folder');
-  const [targetOs, setTargetOs] = useState<Platform | null>(null);
+  const [targetOs, setTargetOs] = useState<TargetOsOption | null>(null);
+  const [presets, setPresets] = useState<BackupSelectionPreset[]>(() => readStoredPresets());
+  const [activePresetId, setActivePresetId] = useState<string>('');
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [exportModalMode, setExportModalMode] = useState<ExportModalMode>('single');
@@ -48,10 +107,81 @@ export const BackupScanPage: React.FC = () => {
 
   const applySummary = (data: ScanSummary) => {
     setSummary(data);
-    setExcludedPaths(new Set());
     setInspectedIndex(null);
-    setTargetOs((prev) => prev ?? (data.platform === 'darwin' ? 'win32' : 'darwin'));
-    setSelectedCategories(new Set());
+    const draft = readStoredDraft(data.appId);
+    if (draft) {
+      const validCats = new Set(data.categories.map((c) => c.categoryId));
+      setSelectedCategories(new Set(draft.selectedCategories.filter((c) => validCats.has(c))));
+      setExcludedPaths(new Set(draft.excludedPaths));
+      setBackupFormat(draft.format);
+      setTargetOs(draft.targetOs);
+    } else {
+      setExcludedPaths(new Set());
+      setTargetOs((prev) => prev ?? 'both');
+      setSelectedCategories(new Set());
+    }
+    setActivePresetId('');
+  };
+
+  useEffect(() => {
+    if (!summary || !targetOs) return;
+    writeStoredDraft(summary.appId, {
+      appId: summary.appId,
+      selectedCategories: Array.from(selectedCategories),
+      excludedPaths: Array.from(excludedPaths),
+      format: backupFormat,
+      targetOs
+    });
+  }, [summary, selectedCategories, excludedPaths, backupFormat, targetOs]);
+
+  const handleSavePreset = (name: string) => {
+    if (!summary || !targetOs) return;
+    const nextPreset: BackupSelectionPreset = {
+      id: `${Date.now()}`,
+      name,
+      appId: summary.appId,
+      selectedCategories: Array.from(selectedCategories),
+      excludedPaths: Array.from(excludedPaths),
+      format: backupFormat,
+      targetOs
+    };
+    setPresets((prev) => {
+      const filtered = prev.filter(
+        (p) => !(p.appId === summary.appId && p.name.toLowerCase() === name.toLowerCase())
+      );
+      const updated = [nextPreset, ...filtered];
+      try {
+        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignora erro de storage
+      }
+      return updated;
+    });
+    setActivePresetId(nextPreset.id);
+  };
+
+  const handleApplyPreset = (presetId: string) => {
+    setActivePresetId(presetId);
+    const preset = presets.find((p) => p.id === presetId);
+    if (!preset || !summary) return;
+    const validCats = new Set(summary.categories.map((c) => c.categoryId));
+    setSelectedCategories(new Set(preset.selectedCategories.filter((c) => validCats.has(c))));
+    setExcludedPaths(new Set(preset.excludedPaths));
+    setBackupFormat(preset.format);
+    setTargetOs(preset.targetOs);
+  };
+
+  const handleDeletePreset = (presetId: string) => {
+    setPresets((prev) => {
+      const updated = prev.filter((p) => p.id !== presetId);
+      try {
+        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignora erro de storage
+      }
+      return updated;
+    });
+    if (activePresetId === presetId) setActivePresetId('');
   };
 
   const runScan = async (appId: AdobeAppId, version?: string, profileName?: string) => {
@@ -331,7 +461,7 @@ export const BackupScanPage: React.FC = () => {
                   aria-label={t.backup.targetOsLabel}
                   className="inline-flex items-center rounded-md border border-spectrum-border bg-spectrum-canvas p-0.5 text-xs"
                 >
-                  {(['darwin', 'win32'] as const).map((os) => (
+                  {(['darwin', 'win32', 'both'] as const).map((os) => (
                     <button
                       key={os}
                       type="button"
@@ -343,7 +473,7 @@ export const BackupScanPage: React.FC = () => {
                           : 'text-spectrum-text-secondary hover:text-spectrum-text-primary'
                       }`}
                     >
-                      {os === 'darwin' ? 'macOS' : 'Windows'}
+                      {os === 'darwin' ? 'macOS' : os === 'win32' ? 'Windows' : t.backup.targetBoth}
                     </button>
                   ))}
                 </div>
@@ -417,9 +547,43 @@ export const BackupScanPage: React.FC = () => {
             /* 2. Escolha o que incluir (Grid 3 colunas) */
             <section className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-spectrum-text-primary">
-                  {t.backup.sectionItems}
-                </h2>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-sm font-semibold text-spectrum-text-primary">
+                    {t.backup.sectionItems}
+                  </h2>
+
+                  {presets.filter((p) => p.appId === selectedApp).length > 0 && (
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="text-spectrum-text-muted">{t.backup.presetLabel}:</span>
+                      <select
+                        aria-label={t.backup.presetLabel}
+                        value={activePresetId}
+                        onChange={(e) => handleApplyPreset(e.target.value)}
+                        className="rounded-md border border-spectrum-border bg-spectrum-surface px-2 py-0.5 text-xs text-spectrum-text-primary"
+                      >
+                        <option value="">{t.backup.presetNone}</option>
+                        {presets
+                          .filter((p) => p.appId === selectedApp)
+                          .map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                      </select>
+                      {activePresetId && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePreset(activePresetId)}
+                          title={t.backup.deletePreset}
+                          aria-label={t.backup.deletePreset}
+                          className="rounded p-1 text-spectrum-text-muted hover:bg-spectrum-elevated hover:text-spectrum-danger-text"
+                        >
+                          <Trash2 aria-hidden="true" className="size-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <button
@@ -543,6 +707,7 @@ export const BackupScanPage: React.FC = () => {
         }
         onClose={() => setExportModalOpen(false)}
         onOpenDestination={(targetPath) => void window.maeApi.openPath(targetPath)}
+        onSavePreset={handleSavePreset}
       />
     </>
   );
