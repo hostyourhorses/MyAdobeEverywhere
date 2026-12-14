@@ -51,10 +51,7 @@ export const BackupScanPage: React.FC = () => {
     setExcludedPaths(new Set());
     setInspectedIndex(null);
     setTargetOs((prev) => prev ?? (data.platform === 'darwin' ? 'win32' : 'darwin'));
-    const defaults = new Set<CategoryId>(
-      data.categories.filter((c) => c.selectedByDefault).map((c) => c.categoryId)
-    );
-    setSelectedCategories(defaults);
+    setSelectedCategories(new Set());
   };
 
   const runScan = async (appId: AdobeAppId, version?: string, profileName?: string) => {
