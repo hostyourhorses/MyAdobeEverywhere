@@ -243,15 +243,6 @@ export const BackupScanPage: React.FC = () => {
                 />
                 {t.common.scanAgain}
               </button>
-              <button
-                type="button"
-                onClick={() => void handleManualFolder()}
-                title={t.backup.manualFolder}
-                className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-2.5 py-1 text-xs font-medium text-spectrum-text-primary hover:border-spectrum-accent"
-              >
-                <FolderSearch aria-hidden="true" className="size-3.5" />
-                {t.backup.manualFolder}
-              </button>
             </div>
           </div>
 
