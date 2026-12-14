@@ -1,6 +1,6 @@
 {
   "name": "myadobeeverywhere",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "MyAdobeEverywhere (MAe) - Backup e migracao cross-OS de customizacoes Adobe",
   "main": "./out/main/index.js",

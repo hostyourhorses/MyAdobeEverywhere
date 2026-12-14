@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0] - 2026-12-14
+### FEAT-012: Relatório HTML Elegante do Backup (`RELATÓRIO.html`)
+- `reportHtml.ts`: gerador standalone 100% offline (Adobe Spectrum Dark + `@media print`) listando itens copiados por categoria (workspaces, presets, extensões CEP, fontes, etc.) e checklist interativo de plugins nativos, UXP e CEP com binários que precisam de instalador externo.
+- `backupEngine.ts`: geração automática de `RELATÓRIO.html` dentro da pasta do backup (`folder`) e ao lado do arquivo `.maebackup` (`archive`, além de incluído no pacote).
+- `BackupExportModal.tsx`: botão **Abrir relatório** no modal de conclusão.
+
+### FEAT-011: Compactação da UI de Backup
+- `BackupScanPage.tsx` & `CategoryCheckCard.tsx`: Passo 1 unificado (App + Versão + Perfil + caminho), legenda de selos recolhível, grid responsivo de 3 colunas alinhado por altura e barra fixa inferior (`sticky`).
+- `BackupExportModal.tsx`: painel centralizado para escolha de formato, progresso ao vivo por fase e resumo final.
+- `TopBar.tsx`: ajuste de responsividade para evitar corte do botão Info em janelas `960px+`.
+
 ## [0.10.0] - 2026-12-11
 ### FEAT-010: Backup em Lote e Retenção de Rollbacks
 - `backupEngine.ts`: função `runBatchBackup` para exportar todos os apps Adobe detectados em uma única operação.
