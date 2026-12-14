@@ -229,6 +229,14 @@ export const BackupExportModal: React.FC<BackupExportModalProps> = ({
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
+              {progress?.currentFile && (
+                <p
+                  className="truncate pt-1 text-left font-mono text-[11px] text-spectrum-text-muted"
+                  title={progress.currentFile}
+                >
+                  {progress.currentFile}
+                </p>
+              )}
             </div>
 
             <p className="text-xs text-spectrum-text-muted">{t.backup.modalProcessingHint}</p>

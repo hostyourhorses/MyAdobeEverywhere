@@ -274,14 +274,19 @@ export async function runBackup(
   const hashedEntries: BackupFileEntry[] = [];
   for (let i = 0; i < rawFiles.length; i++) {
     const item = rawFiles[i];
-    onProgress?.({
-      phase: 'hashing',
-      current: i + 1,
-      total: rawFiles.length,
-      currentFile: item.relativePath
-    });
+    if (i % 25 === 0 || i === rawFiles.length - 1) {
+      onProgress?.({
+        phase: 'hashing',
+        current: i + 1,
+        total: rawFiles.length,
+        currentFile: item.relativePath
+      });
+    }
     const sha256 = await hashFileSha256(item.sourcePath);
     hashedEntries.push({ ...item, sha256 });
+    if (i % 100 === 99) {
+      await new Promise<void>((r) => setImmediate(r));
+    }
   }
 
   const cepAlerts: CepExtensionInfo[] =
@@ -316,15 +321,20 @@ export async function runBackup(
 
     for (let i = 0; i < hashedEntries.length; i++) {
       const entry = hashedEntries[i];
-      onProgress?.({
-        phase: 'writing',
-        current: i + 1,
-        total: hashedEntries.length,
-        currentFile: entry.relativePath
-      });
+      if (i % 25 === 0 || i === hashedEntries.length - 1) {
+        onProgress?.({
+          phase: 'writing',
+          current: i + 1,
+          total: hashedEntries.length,
+          currentFile: entry.relativePath
+        });
+      }
       const destFile = path.join(outputDir, ...entry.relativePath.split('/'));
       fs.mkdirSync(path.dirname(destFile), { recursive: true });
       fs.copyFileSync(entry.sourcePath, destFile);
+      if (i % 50 === 49) {
+        await new Promise<void>((r) => setImmediate(r));
+      }
     }
 
     const manifestPath = path.join(outputDir, 'manifest.json');
@@ -349,26 +359,40 @@ export async function runBackup(
 
   // Formato 'archive' (.maebackup ZIP streaming via archiver)
   const archivePath = path.join(request.destinationDir, `${baseName}.maebackup`);
+  onProgress?.({
+    phase: 'writing',
+    current: 0,
+    total: hashedEntries.length
+  });
+
   await new Promise<void>((resolve, reject) => {
     const output = fs.createWriteStream(archivePath);
     const archive = new archiverPkg.ZipArchive({ zlib: { level: 6 } });
+    let writtenCount = 0;
 
     output.on('close', () => resolve());
     output.on('error', reject);
     archive.on('error', reject);
+
+    archive.on('entry', (entryData: { name?: string }) => {
+      if (!entryData.name || !entryData.name.startsWith('files/')) return;
+      writtenCount++;
+      if (writtenCount % 20 === 0 || writtenCount >= hashedEntries.length) {
+        onProgress?.({
+          phase: 'writing',
+          current: Math.min(writtenCount, hashedEntries.length),
+          total: hashedEntries.length,
+          currentFile: entryData.name
+        });
+      }
+    });
 
     archive.pipe(output);
     archive.append(manifestJson, { name: 'manifest.json' });
     archive.append(reportContent, { name: 'REPORT.md' });
     archive.append(reportHtmlContent, { name: reportHtmlFileName });
 
-    hashedEntries.forEach((entry, idx) => {
-      onProgress?.({
-        phase: 'writing',
-        current: idx + 1,
-        total: hashedEntries.length,
-        currentFile: entry.relativePath
-      });
+    hashedEntries.forEach((entry) => {
       archive.file(entry.sourcePath, { name: entry.relativePath });
     });
 
