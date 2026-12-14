@@ -129,6 +129,18 @@ export const enUS: Dictionary = {
     export: 'Export backup',
     exportAll: 'Export all apps',
     exporting: 'Exporting…',
+    legendToggle: 'Badge legend',
+    selectAll: 'Select all',
+    clearSelection: 'Clear',
+    modalTitleSingle: 'Export backup',
+    modalTitleBatch: 'Export all apps',
+    modalSummarySingle: (app: string, count: number, files: string, size: string) =>
+      `${app} • ${count} categories • ${files} (${size})`,
+    modalSummaryBatch: 'All Adobe apps detected on this computer will be exported into subfolders or packages.',
+    modalStartCta: 'Choose destination & export',
+    modalProcessingTitle: 'Processing backup…',
+    modalProcessingHint: 'Keep this window open until it finishes.',
+    modalRetry: 'Try again',
     batchSuccessTitle: 'Batch backup complete!',
     batchSuccessBody: (appsCount: number, files: number, size: string) =>
       `${appsCount} app(s) exported (${files} files, ${size}).`,

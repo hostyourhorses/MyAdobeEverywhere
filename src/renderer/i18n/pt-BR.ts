@@ -128,6 +128,18 @@ export const ptBR = {
     export: 'Exportar backup',
     exportAll: 'Exportar todos os apps',
     exporting: 'Exportando…',
+    legendToggle: 'Legenda dos selos',
+    selectAll: 'Marcar todos',
+    clearSelection: 'Limpar',
+    modalTitleSingle: 'Exportar backup',
+    modalTitleBatch: 'Exportar todos os apps',
+    modalSummarySingle: (app: string, count: number, files: string, size: string) =>
+      `${app} • ${count} categorias • ${files} (${size})`,
+    modalSummaryBatch: 'Todos os aplicativos Adobe detectados neste computador serão exportados em subpastas ou pacotes.',
+    modalStartCta: 'Escolher destino e exportar',
+    modalProcessingTitle: 'Processando backup…',
+    modalProcessingHint: 'Mantenha esta janela aberta até a conclusão.',
+    modalRetry: 'Tentar novamente',
     batchSuccessTitle: 'Backup em lote pronto!',
     batchSuccessBody: (appsCount: number, files: number, size: string) =>
       `${appsCount} app(s) exportados (${files} arquivos, ${size}).`,
