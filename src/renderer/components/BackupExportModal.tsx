@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import {
   Archive,
   CheckCircle2,
+  FileText,
   FolderOpen,
   FolderOutput,
   Loader2,
@@ -304,7 +305,7 @@ export const BackupExportModal: React.FC<BackupExportModalProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-spectrum-border pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-spectrum-border pt-4">
               <button
                 type="button"
                 onClick={onClose}
@@ -312,6 +313,16 @@ export const BackupExportModal: React.FC<BackupExportModalProps> = ({
               >
                 {t.common.close}
               </button>
+              {backupResult?.reportHtmlPath && (
+                <button
+                  type="button"
+                  onClick={() => onOpenDestination(backupResult.reportHtmlPath!)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-4 py-2 text-sm font-medium text-spectrum-text-primary hover:border-spectrum-accent"
+                >
+                  <FileText aria-hidden="true" className="size-4 text-spectrum-accent-text" />
+                  {t.backup.openReport}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>

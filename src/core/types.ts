@@ -152,6 +152,7 @@ export interface BackupResult {
   outputPath: string;
   manifestPath: string;
   reportPath: string;
+  reportHtmlPath?: string;
   totalFiles: number;
   totalBytes: number;
 }
