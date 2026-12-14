@@ -176,6 +176,7 @@ export const ptBR = {
     sourceTitle: '1. Escolha o backup',
     chooseFile: 'Selecionar arquivo .maebackup',
     chooseFolder: 'Selecionar pasta de backup',
+    loadingBackup: 'Carregando e verificando integridade do backup…',
     verified: (origin: string) => `Backup verificado e íntegro: ${origin}`,
     available: (n: number) => (n === 1 ? '1 arquivo disponível' : `${n} arquivos disponíveis`),
     loadErrorTitle: 'Não foi possível carregar o backup',

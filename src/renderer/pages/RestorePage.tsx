@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { CheckCircle2, FileArchive, FolderOpen, Play } from 'lucide-react';
+import { CheckCircle2, FileArchive, FolderOpen, Loader2, Play } from 'lucide-react';
 import type { RunningAdobeProcess } from '../../core/systemTools';
 import type {
   AppInstallation,
@@ -43,6 +43,7 @@ export const RestorePage: React.FC<RestorePageProps> = ({
   const customProfileId = useId();
 
   const [loaded, setLoaded] = useState<LoadedBackup | null>(null);
+  const [loadingSource, setLoadingSource] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [applyError, setApplyError] = useState<unknown>(null);
   const [runningProcesses, setRunningProcesses] = useState<RunningAdobeProcess[]>([]);
@@ -87,6 +88,7 @@ export const RestorePage: React.FC<RestorePageProps> = ({
     setApplyError(null);
     setResult(null);
     setPlan(null);
+    setLoadingSource(sourcePath);
     setBusy(true);
     try {
       const data = await window.maeApi.loadBackup(sourcePath);
@@ -123,6 +125,7 @@ export const RestorePage: React.FC<RestorePageProps> = ({
       setLoaded(null);
       setLoadError(err);
     } finally {
+      setLoadingSource(null);
       setBusy(false);
     }
   };
@@ -249,11 +252,27 @@ export const RestorePage: React.FC<RestorePageProps> = ({
             </div>
           </div>
 
+          {loadingSource && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-3 rounded-md border border-spectrum-accent/40 bg-spectrum-accent/10 px-3 py-2.5 text-xs text-spectrum-text-primary"
+            >
+              <Loader2 aria-hidden="true" className="size-4 shrink-0 animate-spin text-spectrum-accent-text" />
+              <div className="min-w-0">
+                <p className="font-medium">{t.restore.loadingBackup}</p>
+                <p className="truncate font-mono text-[11px] text-spectrum-text-secondary" title={loadingSource}>
+                  {loadingSource}
+                </p>
+              </div>
+            </div>
+          )}
+
           {loadError !== null && (
             <ErrorMessage title={t.restore.loadErrorTitle} error={loadError} />
           )}
 
-          {loaded && (
+          {!loadingSource && loaded && (
             <div
               role="status"
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-spectrum-ok/40 bg-spectrum-ok-bg/60 px-3 py-2 text-xs text-spectrum-text-primary"

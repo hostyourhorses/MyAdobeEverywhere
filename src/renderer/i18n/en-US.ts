@@ -177,6 +177,7 @@ export const enUS: Dictionary = {
     sourceTitle: '1. Choose the backup',
     chooseFile: 'Select .maebackup file',
     chooseFolder: 'Select backup folder',
+    loadingBackup: 'Loading and verifying backup integrity…',
     verified: (origin: string) => `Backup verified and intact: ${origin}`,
     available: (n: number) => (n === 1 ? '1 file available' : `${n} files available`),
     loadErrorTitle: 'Could not load the backup',
