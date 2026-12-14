@@ -192,19 +192,49 @@ export const BackupScanPage: React.FC = () => {
   return (
     <>
       <main className="mx-auto max-w-6xl space-y-4 px-5 pb-24 pt-4">
-        {/* 1. App + Versão + Perfil unificados */}
-        <section className="space-y-3 rounded-lg border border-spectrum-border bg-spectrum-surface p-3.5">
+        {/* 1. App + Versão + Perfil super compacto */}
+        <section className="space-y-2 rounded-lg border border-spectrum-border bg-spectrum-surface p-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="flex items-center gap-2 text-sm font-semibold text-spectrum-text-primary">
-              <Layers aria-hidden="true" className="size-4 text-spectrum-accent-text" />
-              <span>{t.backup.sectionApp}</span>
-            </h1>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <h1 className="mr-1 flex items-center gap-1.5 text-xs font-semibold text-spectrum-text-primary">
+                <Layers aria-hidden="true" className="size-3.5 text-spectrum-accent-text" />
+                <span className="sr-only">{t.backup.sectionApp}</span>
+              </h1>
+              {apps.map((app) => (
+                <button
+                  key={app.id}
+                  type="button"
+                  disabled={!app.available}
+                  aria-pressed={selectedApp === app.id}
+                  onClick={() => {
+                    setSelectedApp(app.id);
+                    void runScan(app.id);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    selectedApp === app.id
+                      ? 'border-spectrum-accent bg-spectrum-accent/15 text-spectrum-text-primary'
+                      : app.available
+                        ? 'border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary hover:border-spectrum-accent'
+                        : 'cursor-not-allowed border-spectrum-border/60 bg-spectrum-canvas/40 text-spectrum-text-muted'
+                  }`}
+                >
+                  <span>{app.name.replace(/^Adobe\s+/i, '')}</span>
+                  {!app.available && (
+                    <span className="rounded bg-spectrum-elevated px-1 py-0.5 text-[10px]">
+                      {t.common.soon}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={() =>
                   void runScan(selectedApp, summary?.activeVersion, summary?.activeProfile?.name)
                 }
+                title={t.common.scanAgain}
                 className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-2.5 py-1 text-xs font-medium text-spectrum-text-primary hover:border-spectrum-accent"
               >
                 <RefreshCw
@@ -216,6 +246,7 @@ export const BackupScanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleManualFolder()}
+                title={t.backup.manualFolder}
                 className="inline-flex items-center gap-1.5 rounded-md border border-spectrum-border bg-spectrum-canvas px-2.5 py-1 text-xs font-medium text-spectrum-text-primary hover:border-spectrum-accent"
               >
                 <FolderSearch aria-hidden="true" className="size-3.5" />
@@ -224,49 +255,20 @@ export const BackupScanPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {apps.map((app) => (
-              <button
-                key={app.id}
-                type="button"
-                disabled={!app.available}
-                aria-pressed={selectedApp === app.id}
-                onClick={() => {
-                  setSelectedApp(app.id);
-                  void runScan(app.id);
-                }}
-                className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  selectedApp === app.id
-                    ? 'border-spectrum-accent bg-spectrum-accent/15 text-spectrum-text-primary'
-                    : app.available
-                      ? 'border-spectrum-border bg-spectrum-canvas text-spectrum-text-secondary hover:border-spectrum-accent'
-                      : 'cursor-not-allowed border-spectrum-border/60 bg-spectrum-canvas/40 text-spectrum-text-muted'
-                }`}
-              >
-                <span>{app.name}</span>
-                {!app.available && (
-                  <span className="rounded bg-spectrum-elevated px-1.5 py-0.5 text-xs">
-                    {t.common.soon}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-
           {!loading && summary && summary.installations.length > 0 && (
-            <div className="grid gap-2.5 border-t border-spectrum-border/70 pt-3 md:grid-cols-[170px_190px_1fr] md:items-end">
-              <div>
+            <div className="flex flex-wrap items-center gap-2 border-t border-spectrum-border/70 pt-2">
+              <div className="flex items-center gap-1.5">
                 <label
                   htmlFor={versionId}
-                  className="mb-1 block text-[11px] font-medium text-spectrum-text-secondary"
+                  className="shrink-0 text-xs font-medium text-spectrum-text-secondary"
                 >
-                  {t.backup.versionLabel}
+                  {t.backup.versionLabel}:
                 </label>
                 <select
                   id={versionId}
                   value={summary.activeVersion || ''}
                   onChange={(e) => void runScan(selectedApp, e.target.value)}
-                  className="w-full rounded-md border border-spectrum-border bg-spectrum-canvas px-2.5 py-1.5 text-xs text-spectrum-text-primary"
+                  className="rounded-md border border-spectrum-border bg-spectrum-canvas px-2 py-1 text-xs text-spectrum-text-primary"
                 >
                   {summary.installations.map((inst) => (
                     <option key={inst.version} value={inst.version}>
@@ -276,12 +278,12 @@ export const BackupScanPage: React.FC = () => {
                 </select>
               </div>
 
-              <div>
+              <div className="flex items-center gap-1.5">
                 <label
                   htmlFor={profileId}
-                  className="mb-1 block text-[11px] font-medium text-spectrum-text-secondary"
+                  className="shrink-0 text-xs font-medium text-spectrum-text-secondary"
                 >
-                  {t.backup.profileLabel}
+                  {t.backup.profileLabel}:
                 </label>
                 <select
                   id={profileId}
@@ -289,7 +291,7 @@ export const BackupScanPage: React.FC = () => {
                   onChange={(e) =>
                     void runScan(selectedApp, summary.activeVersion, e.target.value)
                   }
-                  className="w-full rounded-md border border-spectrum-border bg-spectrum-canvas px-2.5 py-1.5 text-xs text-spectrum-text-primary"
+                  className="rounded-md border border-spectrum-border bg-spectrum-canvas px-2 py-1 text-xs text-spectrum-text-primary"
                 >
                   {(activeInstallation?.profiles || []).map((prof) => (
                     <option key={prof.name} value={prof.name}>
@@ -300,9 +302,9 @@ export const BackupScanPage: React.FC = () => {
               </div>
 
               {summary.activeProfile && (
-                <div className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-spectrum-border bg-spectrum-canvas/70 px-2.5 py-1.5">
+                <div className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-md border border-spectrum-border bg-spectrum-canvas/70 px-2 py-1">
                   <span
-                    className="truncate font-mono text-xs text-spectrum-text-secondary"
+                    className="truncate font-mono text-[11px] text-spectrum-text-secondary"
                     title={summary.activeProfile.path}
                   >
                     {summary.activeProfile.path}
@@ -310,10 +312,11 @@ export const BackupScanPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void window.maeApi.openPath(summary.activeProfile!.path)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-spectrum-border px-2 py-0.5 text-xs text-spectrum-text-primary hover:border-spectrum-accent"
+                    title={t.backup.openProfileFolder}
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-spectrum-border px-2 py-0.5 text-[11px] text-spectrum-text-primary hover:border-spectrum-accent"
                   >
-                    <FolderOpen aria-hidden="true" className="size-3.5" />
-                    {t.backup.openProfileFolder}
+                    <FolderOpen aria-hidden="true" className="size-3" />
+                    {t.common.openFolder}
                   </button>
                 </div>
               )}
