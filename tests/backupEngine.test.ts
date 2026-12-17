@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 function createFakePremiereEnv(home: string): OsContext {
-  const profile = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas');
+  const profile = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-User');
   fs.mkdirSync(path.join(profile, 'Layouts'), { recursive: true });
   fs.mkdirSync(path.join(profile, 'Mac'), { recursive: true });
   fs.writeFileSync(path.join(profile, 'Layouts', 'Color.xml'), '<workspace>Color</workspace>');
@@ -128,7 +128,7 @@ describe('backupEngine', () => {
       createdAt: '2026-12-14T16:40:00.000Z',
       sourceOs: 'darwin',
       premiereVersion: '26.0',
-      profileName: 'Profile-<Lucas>',
+      profileName: 'Profile-<User>',
       files: [
         {
           category: 'workspaces',
@@ -177,8 +177,8 @@ describe('backupEngine', () => {
 
     const html = buildReportHtml(manifest);
     expect(html).toContain('<!doctype html>');
-    expect(html).toContain('Profile-&lt;Lucas&gt;');
-    expect(html).not.toContain('Profile-<Lucas>');
+    expect(html).toContain('Profile-&lt;User&gt;');
+    expect(html).not.toContain('Profile-<User>');
     expect(html).toContain('ColorGrading.xml');
     expect(html).toContain('Inter-Bold.ttf');
     expect(html).toContain('Premiere Composer');
@@ -217,7 +217,7 @@ describe('backupEngine', () => {
     const home = makeTempDir();
     const dest = makeTempDir();
     const ctx = createFakePremiereEnv(home);
-    const layoutsDir = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas', 'Layouts');
+    const layoutsDir = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-User', 'Layouts');
     fs.writeFileSync(path.join(layoutsDir, 'Audio.xml'), '<workspace>Audio</workspace>');
 
     const summary = scanAdobeApp('premiere', ctx);

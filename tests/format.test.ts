@@ -17,7 +17,7 @@ describe('format', () => {
   });
 
   it('deixa o resumo de origem legivel', () => {
-    expect(prettySourceSummary('win32 • 25.0 • Profile-Lucas')).toBe('Windows • 25.0 • Profile-Lucas');
+    expect(prettySourceSummary('win32 • 25.0 • Profile-User')).toBe('Windows • 25.0 • Profile-User');
     expect(prettySourceSummary('darwin • 26.0 • Profile-Mac')).toBe('macOS • 26.0 • Profile-Mac');
   });
 

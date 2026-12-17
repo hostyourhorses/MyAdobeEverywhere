@@ -24,16 +24,16 @@ describe('afterEffectsAdapter', () => {
   it('resolve raiz de instalacoes do After Effects no Windows e macOS', () => {
     const winCtx: OsContext = {
       platform: 'win32',
-      homeDir: 'C:\\Users\\Lucas',
-      env: { APPDATA: 'C:\\Users\\Lucas\\AppData\\Roaming' }
+      homeDir: 'C:\\Users\\User',
+      env: { APPDATA: 'C:\\Users\\User\\AppData\\Roaming' }
     };
-    const macCtx: OsContext = { platform: 'darwin', homeDir: '/Users/Lucas', env: {} };
+    const macCtx: OsContext = { platform: 'darwin', homeDir: '/Users/User', env: {} };
 
     expect(afterEffectsAdapter.getInstallationsRoot(winCtx)).toBe(
-      'C:\\Users\\Lucas\\AppData\\Roaming\\Adobe\\After Effects'
+      'C:\\Users\\User\\AppData\\Roaming\\Adobe\\After Effects'
     );
     expect(afterEffectsAdapter.getInstallationsRoot(macCtx)).toBe(
-      '/Users/Lucas/Library/Preferences/Adobe/After Effects'
+      '/Users/User/Library/Preferences/Adobe/After Effects'
     );
   });
 

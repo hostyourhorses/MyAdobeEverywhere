@@ -38,7 +38,7 @@ describe('restoreEngine', () => {
     const rollbacksDir = makeTempDir();
 
     // Origem Windows
-    const winProfile = path.join(winHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas');
+    const winProfile = path.join(winHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-User');
     fs.mkdirSync(path.join(winProfile, 'Layouts'), { recursive: true });
     fs.mkdirSync(path.join(winProfile, 'Mac'), { recursive: true });
     fs.writeFileSync(path.join(winProfile, 'Layouts', 'Edicao.xml'), '<layout>Win</layout>');
@@ -71,7 +71,7 @@ describe('restoreEngine', () => {
     const macPrefsPath = path.join(macProfile, 'Adobe Premiere Pro Prefs');
     fs.writeFileSync(
       macPrefsPath,
-      '<PremiereData><BE.Prefs.ScratchDisk>/Users/Lucas/Scratch</BE.Prefs.ScratchDisk></PremiereData>'
+      '<PremiereData><BE.Prefs.ScratchDisk>/Users/User/Scratch</BE.Prefs.ScratchDisk></PremiereData>'
     );
 
     const macCtx: OsContext = { platform: 'darwin', homeDir: macHome, env: {} };
@@ -101,7 +101,7 @@ describe('restoreEngine', () => {
 
     // Verifica Prefs preservando ScratchDisk do Mac e injetando LabelColors
     const updatedPrefs = fs.readFileSync(macPrefsPath, 'utf-8');
-    expect(updatedPrefs).toContain('/Users/Lucas/Scratch');
+    expect(updatedPrefs).toContain('/Users/User/Scratch');
     expect(updatedPrefs).toContain('<BE.Prefs.LabelColors.0>999</BE.Prefs.LabelColors.0>');
 
     // Verifica Rollback em 1 clique
@@ -116,7 +116,7 @@ describe('restoreEngine', () => {
   it('rejeita backup com checksum SHA-256 adulterado', async () => {
     const home = makeTempDir();
     const dest = makeTempDir();
-    const profile = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas');
+    const profile = path.join(home, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-User');
     fs.mkdirSync(path.join(profile, 'Layouts'), { recursive: true });
     fs.writeFileSync(path.join(profile, 'Layouts', 'A.xml'), '<a />');
 
@@ -195,9 +195,9 @@ describe('restoreEngine', () => {
         JSON.stringify({
           id,
           createdAt,
-          sourceSummary: 'darwin • 25.0 • Profile-Lucas',
+          sourceSummary: 'darwin • 25.0 • Profile-User',
           targetVersion: '25.0',
-          targetProfile: 'Profile-Lucas',
+          targetProfile: 'Profile-User',
           backedUpFiles: [],
           createdFiles: [],
           totalBytes
@@ -222,7 +222,7 @@ describe('restoreEngine', () => {
     const backupDest = makeTempDir();
     const rollbacksDir = makeTempDir();
 
-    const srcProfile = path.join(srcHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas');
+    const srcProfile = path.join(srcHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-User');
     fs.mkdirSync(path.join(srcProfile, 'Layouts'), { recursive: true });
     fs.writeFileSync(path.join(srcProfile, 'Layouts', 'Ok.xml'), '<ok/>');
 
@@ -257,7 +257,7 @@ describe('restoreEngine', () => {
       {
         selectedCategories: ['workspaces', 'cep-extensions'],
         targetVersion: '26.0',
-        targetProfileName: 'Profile-Lucas',
+        targetProfileName: 'Profile-User',
         convertKys: false,
         mode: 'merge'
       },
@@ -269,7 +269,7 @@ describe('restoreEngine', () => {
     expect(res.skippedCount).toBe(1);
     expect(res.warnings.some((w) => w.includes('ext.broken'))).toBe(true);
     expect(
-      fs.existsSync(path.join(dstHome, 'Documents', 'Adobe', 'Premiere Pro', '26.0', 'Profile-Lucas', 'Layouts', 'Ok.xml'))
+      fs.existsSync(path.join(dstHome, 'Documents', 'Adobe', 'Premiere Pro', '26.0', 'Profile-User', 'Layouts', 'Ok.xml'))
     ).toBe(true);
   });
 
@@ -278,7 +278,7 @@ describe('restoreEngine', () => {
     const dstHome = makeTempDir();
     const backupDest = makeTempDir();
 
-    const layoutsDir = path.join(srcHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-Lucas', 'Layouts');
+    const layoutsDir = path.join(srcHome, 'Documents', 'Adobe', 'Premiere Pro', '25.0', 'Profile-User', 'Layouts');
     fs.mkdirSync(layoutsDir, { recursive: true });
     fs.writeFileSync(path.join(layoutsDir, 'Keep.xml'), '<keep/>');
     fs.writeFileSync(path.join(layoutsDir, 'Skip.xml'), '<skip/>');
@@ -301,7 +301,7 @@ describe('restoreEngine', () => {
         selectedCategories: ['workspaces'],
         excludedRelativePrefixes: [skipFile.relativePath],
         targetVersion: '26.0',
-        targetProfileName: 'Profile-Lucas',
+        targetProfileName: 'Profile-User',
         convertKys: false,
         mode: 'merge'
       },

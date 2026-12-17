@@ -5,24 +5,24 @@ import { OsContext } from '../src/core/types';
 
 const winCtx: OsContext = {
   platform: 'win32',
-  homeDir: 'C:\\Users\\Lucas',
+  homeDir: 'C:\\Users\\User',
   env: {
-    USERPROFILE: 'C:\\Users\\Lucas',
-    APPDATA: 'C:\\Users\\Lucas\\AppData\\Roaming',
-    LOCALAPPDATA: 'C:\\Users\\Lucas\\AppData\\Local'
+    USERPROFILE: 'C:\\Users\\User',
+    APPDATA: 'C:\\Users\\User\\AppData\\Roaming',
+    LOCALAPPDATA: 'C:\\Users\\User\\AppData\\Local'
   }
 };
 
 const macCtx: OsContext = {
   platform: 'darwin',
-  homeDir: '/Users/Lucas',
+  homeDir: '/Users/User',
   env: {}
 };
 
 describe('pathRegistry & premiereAdapter', () => {
   it('resolve raiz de instalacoes do Premiere no Windows e macOS', () => {
-    expect(getPremiereInstallationsRoot(winCtx)).toBe('C:\\Users\\Lucas\\Documents\\Adobe\\Premiere Pro');
-    expect(getPremiereInstallationsRoot(macCtx)).toBe('/Users/Lucas/Documents/Adobe/Premiere Pro');
+    expect(getPremiereInstallationsRoot(winCtx)).toBe('C:\\Users\\User\\Documents\\Adobe\\Premiere Pro');
+    expect(getPremiereInstallationsRoot(macCtx)).toBe('/Users/User/Documents/Adobe/Premiere Pro');
   });
 
   it('aceita apenas versoes 24.x ou superiores', () => {
@@ -35,7 +35,7 @@ describe('pathRegistry & premiereAdapter', () => {
 
   it('mapeia atalhos, AME, LUTs e fontes corretamente no Windows', () => {
     const categories = getPremiereCategories();
-    const profileWin = 'C:\\Users\\Lucas\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-Lucas';
+    const profileWin = 'C:\\Users\\User\\Documents\\Adobe\\Premiere Pro\\25.0\\Profile-User';
 
     const shortcuts = categories.find((c) => c.id === 'shortcuts')!;
     expect(shortcuts.resolveTargets(winCtx, '25.0', profileWin)).toEqual([
@@ -44,19 +44,19 @@ describe('pathRegistry & premiereAdapter', () => {
 
     const exportPresets = categories.find((c) => c.id === 'export-presets')!;
     expect(exportPresets.resolveTargets(winCtx, '25.0', profileWin)).toEqual([
-      { path: 'C:\\Users\\Lucas\\AppData\\Roaming\\Adobe\\Common\\AME\\25.0\\Presets', scope: 'user', kind: 'dir' }
+      { path: 'C:\\Users\\User\\AppData\\Roaming\\Adobe\\Common\\AME\\25.0\\Presets', scope: 'user', kind: 'dir' }
     ]);
 
     const fonts = categories.find((c) => c.id === 'user-fonts')!;
     expect(fonts.selectedByDefault).toBe(false);
     expect(fonts.resolveTargets(winCtx, '25.0', profileWin)).toEqual([
-      { path: 'C:\\Users\\Lucas\\AppData\\Local\\Microsoft\\Windows\\Fonts', scope: 'user', kind: 'dir' }
+      { path: 'C:\\Users\\User\\AppData\\Local\\Microsoft\\Windows\\Fonts', scope: 'user', kind: 'dir' }
     ]);
   });
 
   it('mapeia atalhos, CEP e plugins nativos corretamente no macOS', () => {
     const categories = getPremiereCategories();
-    const profileMac = '/Users/Lucas/Documents/Adobe/Premiere Pro/26.0/Profile-Lucas';
+    const profileMac = '/Users/User/Documents/Adobe/Premiere Pro/26.0/Profile-User';
 
     const shortcuts = categories.find((c) => c.id === 'shortcuts')!;
     expect(shortcuts.resolveTargets(macCtx, '26.0', profileMac)).toEqual([
@@ -65,7 +65,7 @@ describe('pathRegistry & premiereAdapter', () => {
 
     const cep = categories.find((c) => c.id === 'cep-extensions')!;
     expect(cep.resolveTargets(macCtx, '26.0', profileMac)).toEqual([
-      { path: '/Users/Lucas/Library/Application Support/Adobe/CEP/extensions', scope: 'user', kind: 'dir' },
+      { path: '/Users/User/Library/Application Support/Adobe/CEP/extensions', scope: 'user', kind: 'dir' },
       { path: '/Library/Application Support/Adobe/CEP/extensions', scope: 'system', kind: 'dir' }
     ]);
 
@@ -77,12 +77,12 @@ describe('pathRegistry & premiereAdapter', () => {
   it('usa documentsDir (ex.: OneDrive no Windows via Electron) para descobrir Premiere Pro', () => {
     const winOneDriveCtx: OsContext = {
       platform: 'win32',
-      homeDir: 'C:\\Users\\Lucas',
-      documentsDir: 'C:\\Users\\Lucas\\OneDrive\\Documents',
-      env: { USERPROFILE: 'C:\\Users\\Lucas' }
+      homeDir: 'C:\\Users\\User',
+      documentsDir: 'C:\\Users\\User\\OneDrive\\Documents',
+      env: { USERPROFILE: 'C:\\Users\\User' }
     };
     expect(getPremiereInstallationsRoot(winOneDriveCtx)).toBe(
-      'C:\\Users\\Lucas\\OneDrive\\Documents\\Adobe\\Premiere Pro'
+      'C:\\Users\\User\\OneDrive\\Documents\\Adobe\\Premiere Pro'
     );
   });
 });

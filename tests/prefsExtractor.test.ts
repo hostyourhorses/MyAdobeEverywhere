@@ -13,7 +13,7 @@ const WIN_PREFS = `<?xml version="1.0" encoding="UTF-8"?>
 const MAC_PREFS = `<?xml version="1.0" encoding="UTF-8"?>
 <PremiereData Version="3">
   <Properties Version="1">
-    <BE.Prefs.ScratchDisk>/Users/Lucas/Movies/Scratch</BE.Prefs.ScratchDisk>
+    <BE.Prefs.ScratchDisk>/Users/User/Movies/Scratch</BE.Prefs.ScratchDisk>
     <BE.Prefs.LabelColors.0>1111111</BE.Prefs.LabelColors.0>
   </Properties>
 </PremiereData>`;
@@ -32,7 +32,7 @@ describe('prefsExtractor', () => {
     const extracted = extractLabelPrefs(WIN_PREFS);
     const result = injectLabelPrefs(MAC_PREFS, extracted);
 
-    expect(result).toContain('<BE.Prefs.ScratchDisk>/Users/Lucas/Movies/Scratch</BE.Prefs.ScratchDisk>');
+    expect(result).toContain('<BE.Prefs.ScratchDisk>/Users/User/Movies/Scratch</BE.Prefs.ScratchDisk>');
     expect(result).toContain('<BE.Prefs.LabelColors.0>4294967295</BE.Prefs.LabelColors.0>');
     expect(result).toContain('<BE.Prefs.LabelNames.0>A-Cam</BE.Prefs.LabelNames.0>');
     expect(result).not.toContain('C:\\MediaCache\\Scratch');

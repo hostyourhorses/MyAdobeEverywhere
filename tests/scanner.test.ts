@@ -26,10 +26,10 @@ describe('scanner', () => {
     const premiereRoot = path.join(home, 'Documents', 'Adobe', 'Premiere Pro');
 
     // Versao antiga (deve ser ignorada)
-    fs.mkdirSync(path.join(premiereRoot, '23.0', 'Profile-Lucas'), { recursive: true });
+    fs.mkdirSync(path.join(premiereRoot, '23.0', 'Profile-User'), { recursive: true });
 
     // Versao 25.0 valida
-    const profile25 = path.join(premiereRoot, '25.0', 'Profile-Lucas');
+    const profile25 = path.join(premiereRoot, '25.0', 'Profile-User');
     fs.mkdirSync(path.join(profile25, 'Layouts'), { recursive: true });
     fs.mkdirSync(path.join(profile25, 'Mac'), { recursive: true });
     fs.writeFileSync(path.join(profile25, 'Layouts', 'Edicao.xml'), '<layout />');
@@ -41,7 +41,7 @@ describe('scanner', () => {
     const summary = scanAdobeApp('premiere', ctx);
 
     expect(summary.installations.map((i) => i.version)).toEqual(['25.0']);
-    expect(summary.activeProfile?.name).toBe('Profile-Lucas');
+    expect(summary.activeProfile?.name).toBe('Profile-User');
 
     const workspaces = summary.categories.find((c) => c.categoryId === 'workspaces')!;
     expect(workspaces.fileCount).toBe(1);
@@ -54,14 +54,14 @@ describe('scanner', () => {
   it('lê CSXS/manifest.xml e detecta binarios nativos em extensoes CEP', () => {
     const home = makeTempDir();
     const cepRoot = path.join(home, 'cep-extensions');
-    const extA = path.join(cepRoot, 'com.lucas.helper');
+    const extA = path.join(cepRoot, 'com.user.helper');
     fs.mkdirSync(path.join(extA, 'CSXS'), { recursive: true });
     fs.mkdirSync(path.join(extA, 'bin'), { recursive: true });
 
     fs.writeFileSync(
       path.join(extA, 'CSXS', 'manifest.xml'),
       `<?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.lucas.helper" ExtensionBundleVersion="1.4.2" ExtensionBundleName="Lucas Helper">
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.user.helper" ExtensionBundleVersion="1.4.2" ExtensionBundleName="User Helper">
 </ExtensionManifest>`
     );
     fs.writeFileSync(path.join(extA, 'bin', 'worker.dll'), 'binary');
@@ -70,8 +70,8 @@ describe('scanner', () => {
     const exts = scanCepExtensionsDir(cepRoot, 'user');
     expect(exts).toHaveLength(1);
     expect(exts[0]).toMatchObject({
-      id: 'com.lucas.helper',
-      name: 'Lucas Helper',
+      id: 'com.user.helper',
+      name: 'User Helper',
       version: '1.4.2',
       scope: 'user',
       nativeBinaries: ['bin/worker.dll']
